@@ -38,7 +38,7 @@
 - [x] Implement Source abstraction
 - [x] Implement Sink abstraction
 - [x] Implement DataConverter
-- [ ] Set up initial PySpark integration
+- [x] Set up initial PySpark integration
 
 ## Implementation of Phase 2
 
@@ -49,11 +49,11 @@
 - InMemorySink (in_memory_sink.py) — An implementation of ISink interface that stores output in memory. It maintains `self.records: list[AvroPayload]` buffer, `write(data)` appends incoming `AvroPayload` records into `self.records`
 
 ## Phase 3 — Processing Architecture
-- [ ] Implement ForkOperator
-- [ ] Implement valid-record processing
-- [ ] Implement error-record processing
-- [ ] Implement Spark-based transformations
-- [ ] Implement sink writing and commit behavior
+- [x] Implement ForkOperator
+- [x] Implement valid-record processing
+- [x] Implement error-record processing
+- [x] Implement Spark-based transformations
+- [x] Implement sink writing and commit behavior
 
 ## Phase 4 — Reliability
 - [ ] Implement MetadataManager
