@@ -39,6 +39,14 @@
 - [x] Implement DataConverter
 - [ ] Set up initial PySpark integration
 
+## Implementation of Phase 2
+
+- WorkUnit (work_unit.py) — A `@dataclass` that represents one discrete slice of source data to process. It holds `id: str` a unique lable for the slide eg. “kafka-orders-p0”, `properties: disct[str, Any]` the slice specific metadata (eg, `start_offset`, `end_offset` , file path or primary key range). It keeps each chunk self-contained so distributed workers (like Spark executor) can read different slices in parallel.
+- IWorkUnitCalculator (work_unit_calculator.py) — It is an Abstract Base Class (ABC) that acts as the slicer, it decides how to break a job into WorkUnit slices. It requires `init_previous_run_state(previous_metadata)` that loads checkpoint state from previous run so old data is not reprocessed, and `copute_work_units()` returns a `list[WorkUnit]` which represents the slice to read in the current run.
+- DataConverter (data_converter.py) — A generic Abstract Base Class (ABC) `class DataConverter[TInput, TOutput] (ABC)` that translates one record at a time from input type `TInput` to `TOutput` . It keeps format translation isolated from source and sink logic. It has a built in implementation i.e `DictToAvroPayloadConverter` takes a Python dict as input and outputs `AvroPayload` , if the input is not dict then it raises `DataConversionError` , if the input is a dict then passes a `dict(record)` a shallow copy into `AvroPayload` so mutating the original input dict later cannot corrupt the payload.
+- InMemorySource (in_memory_source.py) — An implementation of ISource interface that reads from a Python `list[dict]` . Takes `records` and an optional `DataConverter` , `get_data()` loops through the records, runs `self._converter.convert(record)` and yields each `AvroPayload` one by one.
+- InMemorySink (in_memory_sink.py) — An implementation of ISink interface that stores output in memory. It maintains `self.records: list[AvroPayload]` buffer, `write(data)` appends incoming `AvroPayload` records into `self.records`
+
 ## Phase 3 — Processing Architecture
 - [ ] Implement ForkOperator
 - [ ] Implement valid-record processing
