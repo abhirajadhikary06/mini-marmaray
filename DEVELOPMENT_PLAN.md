@@ -30,6 +30,7 @@
 - ISink (sink.py) — An Abstract Base Class (ABC) defining the write interface for all the sink connector. It enables polymorphism and decouple all sink, destination connectors like (HDFS, Hudi, Cassandra) can be plugged in without modifying pipeline engine. It’s contract is: for any sink to be a Sink in mini-marmaray it must have `write(data)` method that knows how to receive `AvroPayload`  and write them out
 - Exceptions (exceptions.py) — A custom hierarchy rooted at `MarmarayError` (`ConfigurationError` → `MissingConfigurationError`, `DataConversionError`, `SourceError`, `SinkError`, `MetadataError`). This allows upstream orchestration to distinguish fatal config errors from retryable source/sink failures without quitting them silently
 - Logging (logging_utils.py) — Wraps Python’s standard `logging` module with a consistent format (`timestamp | level | module | message`) via `configure_logging()` and `get_logger(name)` for traceable execution across distributed tasks
+- Initial PySpark Integration (spark_utils.py) — Instead of repeating `SparkSession.builder` everywhere, create a single helper that reads settings from `Configuration` class.
 
 ## Phase 2 — Core Data Movement
 - [x] Implement WorkUnit
