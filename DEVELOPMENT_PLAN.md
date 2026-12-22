@@ -32,11 +32,11 @@
 - Logging (logging_utils.py) — Wraps Python’s standard `logging` module with a consistent format (`timestamp | level | module | message`) via `configure_logging()` and `get_logger(name)` for traceable execution across distributed tasks
 
 ## Phase 2 — Core Data Movement
-- [ ] Implement WorkUnit
-- [ ] Implement WorkUnitCalculator
+- [x] Implement WorkUnit
+- [x] Implement WorkUnitCalculator
 - [ ] Implement Source abstraction
 - [ ] Implement Sink abstraction
-- [ ] Implement DataConverter
+- [x] Implement DataConverter
 - [ ] Set up initial PySpark integration
 
 ## Phase 3 — Processing Architecture
