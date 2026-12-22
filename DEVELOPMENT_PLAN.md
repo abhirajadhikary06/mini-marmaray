@@ -10,6 +10,27 @@
 - [x] Define source and sink interfaces (`ISource` & `ISink`)
 - [x] Write unit tests for remaining foundation components
 
+## Implementation of Phase 1
+
+- AvroPayload (avro_payload.py) — It is the `@dataclass` that serves as the common serialization format between the entire pipeline. Without it every source and sink would have their own format (N×M).
+    - `data: dict[str, Any]` : The actual record that is being sent
+    - `schema: dict[str, Any] | None` : optional Avro schema
+    - `metadata: dict[str, Any]` : per record context like source partition or offset
+    - For safety:
+        - `__post_init__` : for runtime type check, if it is dict or not other data types not accepted
+        - `field(default_factory=dict)` : to prevent shared mutable defaults across instances
+        - `to_dict()` : returns a shallow copy so downstream consumers cannot mutate the original record
+- Configuration (configuration.py) — A typed key-value settings container loaded from `.properties` file or a dict or a JSON file. It keep the environment specific settings (host, ports, paths, batch size) out of the code.
+    - Methods:
+        - `get_property()` : for optional keys
+        - `get_required_property()` : to fail fast on missing mandatory keys
+        - `get int()` / `get_bool()` : to coerce string values safely, like type conversions
+        - `get_subset(prefix)` : to filter and strip key prefixes like `get_subset("source.")` to get source related files like source host, ports etc.
+- ISource (source.py) — An Abstract Base Class (ABC) defining the read interface for all source connector. It enables polymorphism (one method multiple forms). It’s contract is: for any source to be a Source in mini-marmaray it must have `get_data()` method that hands over `AvroPayload` , `get_data() -> Iterable[AvroPayload]`
+- ISink (sink.py) — An Abstract Base Class (ABC) defining the write interface for all the sink connector. It enables polymorphism and decouple all sink, destination connectors like (HDFS, Hudi, Cassandra) can be plugged in without modifying pipeline engine. It’s contract is: for any sink to be a Sink in mini-marmaray it must have `write(data)` method that knows how to receive `AvroPayload`  and write them out
+- Exceptions (exceptions.py) — A custom hierarchy rooted at `MarmarayError` (`ConfigurationError` → `MissingConfigurationError`, `DataConversionError`, `SourceError`, `SinkError`, `MetadataError`). This allows upstream orchestration to distinguish fatal config errors from retryable source/sink failures without quitting them silently
+- Logging (logging_utils.py) — Wraps Python’s standard `logging` module with a consistent format (`timestamp | level | module | message`) via `configure_logging()` and `get_logger(name)` for traceable execution across distributed tasks
+
 ## Phase 2 — Core Data Movement
 - [ ] Implement WorkUnit
 - [ ] Implement WorkUnitCalculator
