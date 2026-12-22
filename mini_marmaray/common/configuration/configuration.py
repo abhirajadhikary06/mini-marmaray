@@ -67,9 +67,7 @@ class Configuration:
 
     def get_subset(self, prefix: str) -> Configuration:
         """Return a new ``Configuration`` containing keys starting with ``prefix``."""
-        filtered = {
-            k[len(prefix) :]: v for k, v in self.properties.items() if k.startswith(prefix)
-        }
+        filtered = {k[len(prefix) :]: v for k, v in self.properties.items() if k.startswith(prefix)}
         return Configuration(properties=filtered)
 
     @classmethod
