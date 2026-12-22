@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/marmaray.png" alt="mini-marmaray logo" width="360">
+  <img src="assets/marmaray-long.png" alt="mini-marmaray logo">
 </p>
 
 # mini-marmaray
