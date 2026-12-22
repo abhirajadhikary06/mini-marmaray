@@ -34,8 +34,8 @@
 ## Phase 2 — Core Data Movement
 - [x] Implement WorkUnit
 - [x] Implement WorkUnitCalculator
-- [ ] Implement Source abstraction
-- [ ] Implement Sink abstraction
+- [x] Implement Source abstraction
+- [x] Implement Sink abstraction
 - [x] Implement DataConverter
 - [ ] Set up initial PySpark integration
 
