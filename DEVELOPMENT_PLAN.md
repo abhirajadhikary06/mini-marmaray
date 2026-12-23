@@ -123,6 +123,15 @@
 - [x] Cassandra integration
 - [ ] Additional connectors as needed
 
+## Implementation of Phase 6
+
+- FileSource & FileSink (file_connector.py) — Local file I/O for JSON Lines (`.jsonl`) and CSV (`.csv`). `FileSource` implements `ISource.get_data()` with `offset` and `limit` slicing so reads can resume from a checkpoint. `FileSink` implements `ISink.write()` using atomic writes, first writes to a `.tmp` file first then swaps it into place with `replace()`  so a mid-write crash never leaves a corrupted file
+- KafkaSource  KafkaSink (kafka_connector.py) — Streaming connector using injected client protocols (`KafkaConsumerProtocol` / `KafkaProducerProtocol` ) so it can be unit-tested without running brokers. `KafkaSource` polls messages from a topic starting at `min_offset` , JSON decodes payloads into dicts and tracks `last_offset` for checkpoint. `KafkaSink` JSON encodes dicts to bytes, optionally extracts a partition key (`key_field` ), sends them to the topic, and calls `flush()` to guarantee delivery before returning
+- HDFSSource & HDFSSink (hdfs_connector.py) — Distributed file storage connector backed by `HDFSClientProtocol` . `HDFSSource` checks if the path exists, reads UTF-8 JSONL bytes and supports `offest` and `limit` slicing. `HDFSSink` writes JSONL bytes to a `.tmp` staging path in HDFS and atomically calls `rename()` to the final destination
+- HiveSource & HiveSink (hive_connector.py) — Batch SQL table connector backed by `HiveClientProtocol` . `HiveSource` builds a HiveQL `SELECT` query (`columns` , `where` , `limit` ) and returns rows as dicts. `HiveSink` builds a HiveQL `INSERT INTO` / `INSERT OVERWRITE` statement with optional `PARTITION(...)` clauses and safe literal escaping (skips empty batches)
+- HudiSource & HudiSink (hudi_connector.py) — Lakehouse connector for upserts and incremental reads backed by `HudiClientProtocol` . `HudiSource` supports both snapshot reads (full current state) and `incremental` reads (changes since a `begin_instant` timestamp). `HudiSink` uses `HudiWriteConfig` (`table_name, table_path, record_key_field, precombined_field, operation, table_type` ) to translate settings into standard `hoodie.*` options for `COPY_ON_WRITE` or `MERGE_ON_READ` writes
+- CassandraSource & CassandraSink (cassandra_connector.py) — NoSQL wide-column connector backed by `CassandraClientProtocol` . `CassandraSource` builds a CQL `SELECT` query for `keyspace.table` with optional `columns` , `where` and `limit` . `CassandraSink` uses parameterized CQL `INSERT ... VALUES (%s, ....)` statements with optional `USING TTL <seconds>` for automatic row expiration
+
 ## Phase 7 — Validation Against Original Marmaray
 - [ ] Compare architecture
 - [ ] Compare component responsibilities
