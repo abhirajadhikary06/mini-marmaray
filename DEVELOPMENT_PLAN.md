@@ -69,13 +69,13 @@
 - Commitable Sink (commitable_sink.py) - Extends `ISink` with a stages two phase commit lifecycle (`prepare()` → `write()` → `commit()` / `abort()` ) and returns a `CommitResult(commited, records_written, target, metadata)` . `ParquetDataFrameSink` writes the DataFrame to a hidden `.staging_<name>` directory during `write()` , promotes staged files to the target directory on `commit()` , and deletes staging artifacts on `abort()` so partial writes never corrupt the final output.
 
 ## Phase 4 — Reliability
-- [ ] Implement MetadataManager
-- [ ] Implement checkpointing
-- [ ] Implement recovery
-- [ ] Implement retry handling
-- [ ] Add idempotency considerations
-- [ ] Implement failure handling
-- [ ] Write reliability tests
+- [x] Implement MetadataManager
+- [x] Implement checkpointing
+- [x] Implement recovery
+- [x] Implement retry handling
+- [x] Add idempotency considerations
+- [x] Implement failure handling
+- [x] Write reliability tests
 
 ## Phase 5 — Orchestration
 - [ ] Implement JobDag
