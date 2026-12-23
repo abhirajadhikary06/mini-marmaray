@@ -115,12 +115,12 @@
     - JobReporter.build_report(…) — Syncs the `StatusTracker` , determines the overall run status, extracts any job errors, and returns the finalized `PipelineReport`
 
 ## Phase 6 — Connectors
-- [ ] File-based source and sink
-- [ ] Kafka source and sink
-- [ ] HDFS integration
-- [ ] Hive integration (where appropriate)
-- [ ] Hudi integration
-- [ ] Cassandra integration
+- [x] File-based source and sink
+- [x] Kafka source and sink
+- [x] HDFS integration
+- [x] Hive integration (where appropriate)
+- [x] Hudi integration
+- [x] Cassandra integration
 - [ ] Additional connectors as needed
 
 ## Phase 7 — Validation Against Original Marmaray
