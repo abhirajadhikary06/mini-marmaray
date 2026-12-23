@@ -1,0 +1,39 @@
+"""Unit tests for FileSource and FileSink connectors."""
+
+from pathlib import Path
+
+import pytest
+
+from mini_marmaray.common.connectors import FileSink, FileSource
+
+
+def test_jsonl_sink_and_source_roundtrip_with_offset(tmp_path: Path) -> None:
+    path = tmp_path / "events.jsonl"
+    records = [
+        {"id": 1, "name": "alpha"},
+        {"id": 2, "name": "beta"},
+        {"id": 3, "name": "gamma"},
+    ]
+
+    FileSink(path, file_format="jsonl").write(records)
+    assert not path.with_suffix(".jsonl.tmp").exists()
+
+    all_rows = FileSource(path, file_format="jsonl").read()
+    assert all_rows == records
+
+    sliced_rows = FileSource(path, file_format="jsonl", offset=1, limit=1).read()
+    assert sliced_rows == [{"id": 2, "name": "beta"}]
+
+
+def test_csv_sink_and_source_roundtrip(tmp_path: Path) -> None:
+    path = tmp_path / "events.csv"
+    records = [{"id": "1", "name": "alpha"}, {"id": "2", "name": "beta"}]
+
+    FileSink(path, file_format="csv").write(records)
+    loaded = FileSource(path, file_format="csv").read()
+    assert loaded == records
+
+
+def test_file_source_missing_file_raises(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError):
+        FileSource(tmp_path / "missing.jsonl").read()

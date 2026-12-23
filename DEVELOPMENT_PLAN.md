@@ -92,12 +92,27 @@
 - Failure Handling (failure_handler.py) — Handles terminal failures cleanly after retries are exhausted. It contains `FailureRecord` which is a frozen `@dataclass` capturing `stage`, `error_type`, `message`, `run_id` , `occured_at` (UTC), and `metadata` . `FailureHandler.handle_failure(...)` is there to do the cleanup job it calls `sink.abort()` to remove `.staging_*` artifacts, constructs `FailureRecord` and persists it under `last_failure` via `MetadataManager` .
 
 ## Phase 5 — Orchestration
-- [ ] Implement JobDag
-- [ ] Implement JobManager
-- [ ] Implement job lifecycle management
-- [ ] Implement metrics
-- [ ] Implement reporting
-- [ ] Implement status tracking
+- [x] Implement JobDag
+- [x] Implement JobManager
+- [x] Implement job lifecycle management
+- [x] Implement metrics
+- [x] Implement reporting
+- [x] Implement status tracking
+
+## Implementation of Phase 5
+
+- JobDag (job_dag.py) — Defines the dependency-ordered execution plan for the pipeline as Directed Acyclic Graph (DAG).
+    - JobNode — A `@dataclass` representing a runnable unit of work with `name` , `action` callable and upstream `dependencies`
+    - JobDag — Manages node registration via `add_job()` / `get_job()` and runs topological sorting (`get_eexecution_order()` ) using Kahn’s algorithm raising a `ValueError` if any missing dependency or circular dependency detected.
+- JobManager (job_manager.py) — Executes a `JobDag` in topological order and manages each job’s lifecycle state.
+    - JobStatus — A `StrEnum` defining the five lifecycle states i.e `pending` , `running` , `succeeded` , `failed` , and `skipped`
+    - JobExecutionRecord — Tracks `job_name` , `status` , `started_at` / `finished_at` (UTC) and `error` message
+    - JobManager.run() —  Runs each job sequentially, recording timestamps and transition stated from `pending` → `running` → `succeeded` (of `failed` ). If any job raises an exception, execution halts and remaining dependent jobs are marked `skipped`
+- Metrics (metrics.py) — Captures timing, outcome counts and custom pipeline counters. It contains `JobMetrics` i.e a `@dataclass` storing `total_jobs` , `succeeded` , `failed` , `skipped` , `job_duration_ms` and custom `counters` with a `to_dict()` helper.  It has `MetricsCollector` that exposes `increment(name, value)` / `get_counter(name)` for custom metrics (like `record_read` or `record_written` )  and `collect(records)` to compute the final `JobMetrics` summary from  `JobManager` execution records.
+- Status Tracking (status_tracker.py) —Maintains a serializable view of job states and run health. It contains `StatusTracker` that syncs from execution records via `sync_from_records(records)` (or updates individually via `update()` ), exposes quick checks like `has_failure()` and `is_complete()` , and returns a JSON-ready `job_name -> status_value`  mapping via `snapshot()` .
+- Reporting (reporting.py) — Combines execution outcomes, metrics, and status snapshots into a single structured summary.
+    - PipelineReport — Frozen `@dataclass` holding `run_id` , `overall_status` (`succeeded` or `failed` ), `generated_at` , `statuses` , `metrics` , and `errors` with `to_dict()` and `to_json()` serializers.
+    - JobReporter.build_report(…) — Syncs the `StatusTracker` , determines the overall run status, extracts any job errors, and returns the finalized `PipelineReport`
 
 ## Phase 6 — Connectors
 - [ ] File-based source and sink
