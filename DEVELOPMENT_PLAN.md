@@ -55,6 +55,19 @@
 - [x] Implement Spark-based transformations
 - [x] Implement sink writing and commit behavior
 
+## Implementation of Phase 3
+
+- ForkOperator (fork_operator.py) — Splits incoming data into valid and error branches without failing the entire batch. Evaluates per item; passing items go to `ForkResult.valid` , while `False` or raised exceptions are wrapped in `ForkError(record, reason, metadata)` and routed to `ForkResult.errors`
+- ValidRecordProcessor & ErrorRecordProcessor (record_processors.py) — Handles post-split routing, null safety and error packaging.
+    - ValidRecordProcessor — Applies an optional `transform` callable to valid Python records or filters a DataFrame with `F.coalesce(valid_condition, F.lit(False))`
+    - ErrorRecordProcessor — Wraps `ForkError` items into timestamped `ErrorRecordEnvelope` objects (with UTC recorded_at, reason and metadata) and routes both `False` and `NULL` DataFrame rows into error branch with a `_fork_error` column so nothing is silently dropped.
+- Spark DataFrame Transformations (dataframe_transforms.py) — Defines a composable `DataFrameTransform` ABC (`transform(df) → DataFrame` ) and a sequential `SparkTransformationPipeline` runner (`.add()` / `.run()` )
+    - `DropColumnsTransform` : Removes specified columns if present
+    - `ColumnRenameTransform` : Renames columns using an `old_name -> new_name` mapping
+    - `IngestionTimestampTransform` : Appends a UTC `_ingested_at` timestamp column via `F.current_timestamp()`
+    - `ColumnSelectionTransform` : Projects the final output columns in order
+- Commitable Sink (commitable_sink.py) - Extends `ISink` with a stages two phase commit lifecycle (`prepare()` → `write()` → `commit()` / `abort()` ) and returns a `CommitResult(commited, records_written, target, metadata)` . `ParquetDataFrameSink` writes the DataFrame to a hidden `.staging_<name>` directory during `write()` , promotes staged files to the target directory on `commit()` , and deletes staging artifacts on `abort()` so partial writes never corrupt the final output.
+
 ## Phase 4 — Reliability
 - [ ] Implement MetadataManager
 - [ ] Implement checkpointing
