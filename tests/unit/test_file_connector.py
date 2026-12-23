@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from mini_marmaray.common.connectors import FileSink, FileSource
+from mini_marmaray.common.data.avro_payload import AvroPayload
 
 
 def test_jsonl_sink_and_source_roundtrip_with_offset(tmp_path: Path) -> None:
@@ -32,6 +33,15 @@ def test_csv_sink_and_source_roundtrip(tmp_path: Path) -> None:
     FileSink(path, file_format="csv").write(records)
     loaded = FileSource(path, file_format="csv").read()
     assert loaded == records
+
+
+def test_file_connector_supports_avro_payload_contract(tmp_path: Path) -> None:
+    path = tmp_path / "events.jsonl"
+    payloads = [AvroPayload(data={"id": 1, "name": "alpha"})]
+
+    FileSink(path).write(iter(payloads))
+
+    assert FileSource(path).get_data() == payloads
 
 
 def test_file_source_missing_file_raises(tmp_path: Path) -> None:

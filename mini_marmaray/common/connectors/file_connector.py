@@ -4,17 +4,19 @@ from __future__ import annotations
 
 import csv
 import json
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, Literal
 
-from mini_marmaray.common.sink import ISink
-from mini_marmaray.common.source import ISource
+from mini_marmaray.common.data.avro_payload import AvroPayload
+from mini_marmaray.common.sinks.sink import ISink
+from mini_marmaray.common.sources.source import ISource
 
 FileFormat = Literal["jsonl", "csv"]
 
 
 class FileSource(ISource):
-    """Reads structured dict records from a local JSONL or CSV file."""
+    """Reads records from a local JSONL or CSV file."""
 
     def __init__(
         self,
@@ -31,6 +33,10 @@ class FileSource(ISource):
         self._format = file_format
         self._offset = offset
         self._limit = limit
+
+    def get_data(self) -> list[AvroPayload]:
+        """Read records as ``AvroPayload`` items."""
+        return [AvroPayload(data=record) for record in self.read()]
 
     def read(self) -> list[dict[str, Any]]:
         """Read records starting at ``offset`` up to ``limit`` (if provided)."""
@@ -67,28 +73,29 @@ class FileSource(ISource):
 
 
 class FileSink(ISink):
-    """Writes structured dict records atomically to a local JSONL or CSV file."""
+    """Writes records atomically to a local JSONL or CSV file."""
 
     def __init__(self, path: str | Path, file_format: FileFormat = "jsonl") -> None:
         self._path = Path(path)
         self._format = file_format
 
-    def write(self, data: list[dict[str, Any]]) -> None:
+    def write(self, data: Iterable[AvroPayload | dict[str, Any]]) -> None:
         """Atomically write ``data`` to the configured target file."""
+        records = [record.data if isinstance(record, AvroPayload) else record for record in data]
         self._path.parent.mkdir(parents=True, exist_ok=True)
         temp_path = self._path.with_suffix(f"{self._path.suffix}.tmp")
 
         if self._format == "jsonl":
             with temp_path.open("w", encoding="utf-8") as handle:
-                for record in data:
+                for record in records:
                     handle.write(json.dumps(record, sort_keys=True) + "\n")
         elif self._format == "csv":
-            fieldnames = list(data[0].keys()) if data else []
+            fieldnames = list(records[0].keys()) if records else []
             with temp_path.open("w", encoding="utf-8", newline="") as handle:
                 writer = csv.DictWriter(handle, fieldnames=fieldnames)
                 if fieldnames:
                     writer.writeheader()
-                    writer.writerows(data)
+                    writer.writerows(records)
         else:
             raise ValueError(f"Unsupported file format: {self._format}")
 
