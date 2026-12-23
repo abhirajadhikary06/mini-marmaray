@@ -77,6 +77,20 @@
 - [x] Implement failure handling
 - [x] Write reliability tests
 
+## Implementation of Phase 4
+
+- MetadataManager (metadata_manager.py) — Defines the abstract contract (`load_metadata()` , `get()` , `set()` , `save_metadata()` ) for tracking pipeline state across executions
+    - FileMetadataManager — JSON file-backed implementation that stores key-value state in memory and writes atomically on `save_metadata()` by dumping to a `.tmp` file first and renaming it over the target file so crashes never corrupt existing metadata
+- Checkpoint  & Recovery (checkpoint_manager.py) — Built on top of `MetadataManager` to track commited progress and resume safely on restart
+    - Checkpoint — A `@dataclass` holding `run_id` , `last_offset` , `status` , `updated_at` (UTC), and extra metadata with `to_dict()` / `from_dict()` helpers.
+    - CheckpointManager :
+        - `save checkpoint(run_id, last_offset, extra)` persists a commited Checkpoint after the sink commit succeeds.
+        - `load_checkpoint()` reads the latest saved `Checkpoint` (or `None` if no run has committed yet).
+        - `get_recovery_offset(default_offset = 0)` returns the last committed offset so the next job resumes where the previous one stopped or 0 if none exists
+- Retry Handling (retry.py) — Handles transient failures (timeouts, temporary blips) without immediately failing pipeline. It contains `RetryPolicy` a frozen `@dataclass` specifying `max_attempts` , `initial_delay_sconds` , `backoff_multiplier` and `retryable_exceptions` .  It contains a function `run_with_retry(operation, policy, sleep_fn)` that executes `operation` , retrying only matching exceptions with exponential backoff between attempts, and re-raises the final error once `max_attempts` is exhausted.
+- Idempotency (idempotency.py) — Prevents duplicate work if a batch is retried or restarted after already succeeding. `IdempotencyTracker` stores committed keys in `Metadata Manager` under `processed_idempotency_keys` . `has_processed(key)` checks if a key ran previously, `mark_processed(key)` persists it automatically and `run_once(key, operation)` returns (`executed, result` ) skipping the operation when the key is already recorded.
+- Failure Handling (failure_handler.py) — Handles terminal failures cleanly after retries are exhausted. It contains `FailureRecord` which is a frozen `@dataclass` capturing `stage`, `error_type`, `message`, `run_id` , `occured_at` (UTC), and `metadata` . `FailureHandler.handle_failure(...)` is there to do the cleanup job it calls `sink.abort()` to remove `.staging_*` artifacts, constructs `FailureRecord` and persists it under `last_failure` via `MetadataManager` .
+
 ## Phase 5 — Orchestration
 - [ ] Implement JobDag
 - [ ] Implement JobManager
