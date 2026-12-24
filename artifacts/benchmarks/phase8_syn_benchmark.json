@@ -1,66 +1,105 @@
 [
   {
     "tier": "10gb",
-    "mode": "dry",
-    "measured": false,
+    "mode": "spark",
+    "measured": true,
+    "master": "local[*]",
     "rows_processed": 20971520,
-    "output_bytes": 10737418240,
-    "elapsed_seconds": 20.0,
-    "throughput_mb_per_sec": 512.0,
-    "peak_rss_mb": 27.25,
-    "engine_detail": "synthetic-dry-projection",
+    "output_bytes": 50897879,
+    "elapsed_seconds": 24.031,
+    "throughput_mb_per_sec": 2.02,
+    "peak_rss_mb": 54.86,
+    "applied_runtime_conf": {
+      "spark.sql.adaptive.enabled": "true",
+      "spark.sql.adaptive.coalescePartitions.enabled": "true",
+      "spark.sql.adaptive.skewJoin.enabled": "true",
+      "spark.sql.adaptive.skewJoin.skewedPartitionFactor": "5",
+      "spark.sql.adaptive.advisoryPartitionSizeInBytes": "134217728",
+      "spark.sql.shuffle.partitions": "64"
+    },
+    "skipped_static_conf": [
+      "spark.executor.memory",
+      "spark.executor.memoryOverhead",
+      "spark.driver.memory"
+    ],
     "stages": [
       {
-        "job_id": "dry_10gb",
-        "stage_name": "projected_parquet_zstd",
-        "duration_seconds": 20.0,
+        "job_id": "spark_10gb",
+        "stage_name": "spark_range_salt_write_parquet_zstd",
+        "duration_seconds": 24.031,
         "rows_processed": 20971520,
         "rows_quarantined": 0,
-        "bytes_written": 10737418240,
+        "bytes_written": 50897879,
         "status": "ok"
       }
     ]
   },
   {
     "tier": "100gb",
-    "mode": "dry",
-    "measured": false,
+    "mode": "spark",
+    "measured": true,
+    "master": "local[*]",
     "rows_processed": 209715200,
-    "output_bytes": 107374182400,
-    "elapsed_seconds": 200.0,
-    "throughput_mb_per_sec": 512.0,
-    "peak_rss_mb": 27.25,
-    "engine_detail": "synthetic-dry-projection",
+    "output_bytes": 501419213,
+    "elapsed_seconds": 124.0386,
+    "throughput_mb_per_sec": 3.86,
+    "peak_rss_mb": 55.22,
+    "applied_runtime_conf": {
+      "spark.sql.adaptive.enabled": "true",
+      "spark.sql.adaptive.coalescePartitions.enabled": "true",
+      "spark.sql.adaptive.skewJoin.enabled": "true",
+      "spark.sql.adaptive.skewJoin.skewedPartitionFactor": "5",
+      "spark.sql.adaptive.advisoryPartitionSizeInBytes": "134217728",
+      "spark.sql.shuffle.partitions": "400"
+    },
+    "skipped_static_conf": [
+      "spark.executor.memory",
+      "spark.executor.memoryOverhead",
+      "spark.driver.memory"
+    ],
     "stages": [
       {
-        "job_id": "dry_100gb",
-        "stage_name": "projected_parquet_zstd",
-        "duration_seconds": 200.0,
+        "job_id": "spark_100gb",
+        "stage_name": "spark_range_salt_write_parquet_zstd",
+        "duration_seconds": 124.0386,
         "rows_processed": 209715200,
         "rows_quarantined": 0,
-        "bytes_written": 107374182400,
+        "bytes_written": 501419213,
         "status": "ok"
       }
     ]
   },
   {
     "tier": "1tb",
-    "mode": "dry",
-    "measured": false,
+    "mode": "spark",
+    "measured": true,
+    "master": "local[*]",
     "rows_processed": 2147483648,
-    "output_bytes": 1099511627776,
-    "elapsed_seconds": 2048.0,
-    "throughput_mb_per_sec": 512.0,
-    "peak_rss_mb": 27.25,
-    "engine_detail": "synthetic-dry-projection",
+    "output_bytes": 5147680072,
+    "elapsed_seconds": 1011.5733,
+    "throughput_mb_per_sec": 4.85,
+    "peak_rss_mb": 56.46,
+    "applied_runtime_conf": {
+      "spark.sql.adaptive.enabled": "true",
+      "spark.sql.adaptive.coalescePartitions.enabled": "true",
+      "spark.sql.adaptive.skewJoin.enabled": "true",
+      "spark.sql.adaptive.skewJoin.skewedPartitionFactor": "5",
+      "spark.sql.adaptive.advisoryPartitionSizeInBytes": "134217728",
+      "spark.sql.shuffle.partitions": "2000"
+    },
+    "skipped_static_conf": [
+      "spark.executor.memory",
+      "spark.executor.memoryOverhead",
+      "spark.driver.memory"
+    ],
     "stages": [
       {
-        "job_id": "dry_1tb",
-        "stage_name": "projected_parquet_zstd",
-        "duration_seconds": 2048.0,
+        "job_id": "spark_1tb",
+        "stage_name": "spark_range_salt_write_parquet_zstd",
+        "duration_seconds": 1010.5648866219999,
         "rows_processed": 2147483648,
         "rows_quarantined": 0,
-        "bytes_written": 1099511627776,
+        "bytes_written": 5147680072,
         "status": "ok"
       }
     ]
