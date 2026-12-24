@@ -208,3 +208,8 @@
     - PartitionCheckpoint — represents a job’s saved offsets for its partitions along with a verssion
     - PartitionCheckpointManager — loads checkpoints and updates one partition’s offset at a time
     - DistributedMetadataManager — reads and updates versioned metadata for a named job or dataset. Updates use compare-and-swap, so stale writes are rejected
+- dlq.py — Routes malformed or schema violating records to a quarantine/dead letter sink with error reasons and counts. Internally it separates the “good path” path from rejected payloads so one poison row does not abort a multi million row run. It contains:
+    - QuarantineResult — holds the two resulting DataFrames: valid and quarantined
+    - DLQPolicy — stores the rule that defines valid records, plus a default error reason. It rejects blank values.
+    - QuarantineRouter — applies the rule to split a DataFrame into valid and quarantined rows
+    - DLQWriter — writes valid rows to the primary sink and quarantined rows to the DLQ sink
