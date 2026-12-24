@@ -1,0 +1,128 @@
+[
+  {
+    "tier": "10gb",
+    "mode": "dry",
+    "total_bytes": 10737418240,
+    "total_rows": 20971520,
+    "partitions": 200,
+    "salt_buckets": 16,
+    "elapsed_seconds": 20.0,
+    "throughput_mb_per_sec": 512.0,
+    "peak_rss_mb": 26.88,
+    "spark_conf": {
+      "spark.sql.adaptive.enabled": "true",
+      "spark.sql.adaptive.coalescePartitions.enabled": "true",
+      "spark.sql.adaptive.skewJoin.enabled": "true",
+      "spark.sql.adaptive.skewJoin.skewedPartitionFactor": "5",
+      "spark.sql.adaptive.advisoryPartitionSizeInBytes": "134217728",
+      "spark.sql.shuffle.partitions": "200",
+      "spark.executor.memory": "8g",
+      "spark.executor.memoryOverhead": "2g",
+      "spark.driver.memory": "4g"
+    },
+    "stages": [
+      {
+        "job_id": "bench_10gb",
+        "stage_name": "read_and_salt",
+        "duration_seconds": 5.0,
+        "rows_processed": 20971520,
+        "rows_quarantined": 0,
+        "bytes_written": 10737418240,
+        "status": "ok"
+      },
+      {
+        "job_id": "bench_10gb",
+        "stage_name": "shuffle_and_write_parquet_zstd",
+        "duration_seconds": 15.0,
+        "rows_processed": 20971520,
+        "rows_quarantined": 0,
+        "bytes_written": 10737418240,
+        "status": "ok"
+      }
+    ]
+  },
+  {
+    "tier": "100gb",
+    "mode": "dry",
+    "total_bytes": 107374182400,
+    "total_rows": 209715200,
+    "partitions": 200,
+    "salt_buckets": 16,
+    "elapsed_seconds": 200.0,
+    "throughput_mb_per_sec": 512.0,
+    "peak_rss_mb": 26.88,
+    "spark_conf": {
+      "spark.sql.adaptive.enabled": "true",
+      "spark.sql.adaptive.coalescePartitions.enabled": "true",
+      "spark.sql.adaptive.skewJoin.enabled": "true",
+      "spark.sql.adaptive.skewJoin.skewedPartitionFactor": "5",
+      "spark.sql.adaptive.advisoryPartitionSizeInBytes": "134217728",
+      "spark.sql.shuffle.partitions": "200",
+      "spark.executor.memory": "8g",
+      "spark.executor.memoryOverhead": "2g",
+      "spark.driver.memory": "4g"
+    },
+    "stages": [
+      {
+        "job_id": "bench_100gb",
+        "stage_name": "read_and_salt",
+        "duration_seconds": 50.0,
+        "rows_processed": 209715200,
+        "rows_quarantined": 0,
+        "bytes_written": 107374182400,
+        "status": "ok"
+      },
+      {
+        "job_id": "bench_100gb",
+        "stage_name": "shuffle_and_write_parquet_zstd",
+        "duration_seconds": 150.0,
+        "rows_processed": 209715200,
+        "rows_quarantined": 0,
+        "bytes_written": 107374182400,
+        "status": "ok"
+      }
+    ]
+  },
+  {
+    "tier": "1tb",
+    "mode": "dry",
+    "total_bytes": 1099511627776,
+    "total_rows": 2147483648,
+    "partitions": 200,
+    "salt_buckets": 16,
+    "elapsed_seconds": 2048.0,
+    "throughput_mb_per_sec": 512.0,
+    "peak_rss_mb": 26.88,
+    "spark_conf": {
+      "spark.sql.adaptive.enabled": "true",
+      "spark.sql.adaptive.coalescePartitions.enabled": "true",
+      "spark.sql.adaptive.skewJoin.enabled": "true",
+      "spark.sql.adaptive.skewJoin.skewedPartitionFactor": "5",
+      "spark.sql.adaptive.advisoryPartitionSizeInBytes": "134217728",
+      "spark.sql.shuffle.partitions": "200",
+      "spark.executor.memory": "8g",
+      "spark.executor.memoryOverhead": "2g",
+      "spark.driver.memory": "4g"
+    },
+    "stages": [
+      {
+        "job_id": "bench_1tb",
+        "stage_name": "read_and_salt",
+        "duration_seconds": 512.0,
+        "rows_processed": 2147483648,
+        "rows_quarantined": 0,
+        "bytes_written": 1099511627776,
+        "status": "ok"
+      },
+      {
+        "job_id": "bench_1tb",
+        "stage_name": "shuffle_and_write_parquet_zstd",
+        "duration_seconds": 1536.0,
+        "rows_processed": 2147483648,
+        "rows_quarantined": 0,
+        "bytes_written": 1099511627776,
+        "status": "ok"
+      }
+    ]
+  }
+]

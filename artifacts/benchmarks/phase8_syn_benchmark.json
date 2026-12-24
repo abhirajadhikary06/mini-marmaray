@@ -1,0 +1,68 @@
+[
+  {
+    "tier": "10gb",
+    "mode": "dry",
+    "measured": false,
+    "rows_processed": 20971520,
+    "output_bytes": 10737418240,
+    "elapsed_seconds": 20.0,
+    "throughput_mb_per_sec": 512.0,
+    "peak_rss_mb": 27.25,
+    "engine_detail": "synthetic-dry-projection",
+    "stages": [
+      {
+        "job_id": "dry_10gb",
+        "stage_name": "projected_parquet_zstd",
+        "duration_seconds": 20.0,
+        "rows_processed": 20971520,
+        "rows_quarantined": 0,
+        "bytes_written": 10737418240,
+        "status": "ok"
+      }
+    ]
+  },
+  {
+    "tier": "100gb",
+    "mode": "dry",
+    "measured": false,
+    "rows_processed": 209715200,
+    "output_bytes": 107374182400,
+    "elapsed_seconds": 200.0,
+    "throughput_mb_per_sec": 512.0,
+    "peak_rss_mb": 27.25,
+    "engine_detail": "synthetic-dry-projection",
+    "stages": [
+      {
+        "job_id": "dry_100gb",
+        "stage_name": "projected_parquet_zstd",
+        "duration_seconds": 200.0,
+        "rows_processed": 209715200,
+        "rows_quarantined": 0,
+        "bytes_written": 107374182400,
+        "status": "ok"
+      }
+    ]
+  },
+  {
+    "tier": "1tb",
+    "mode": "dry",
+    "measured": false,
+    "rows_processed": 2147483648,
+    "output_bytes": 1099511627776,
+    "elapsed_seconds": 2048.0,
+    "throughput_mb_per_sec": 512.0,
+    "peak_rss_mb": 27.25,
+    "engine_detail": "synthetic-dry-projection",
+    "stages": [
+      {
+        "job_id": "dry_1tb",
+        "stage_name": "projected_parquet_zstd",
+        "duration_seconds": 2048.0,
+        "rows_processed": 2147483648,
+        "rows_quarantined": 0,
+        "bytes_written": 1099511627776,
+        "status": "ok"
+      }
+    ]
+  }
+]

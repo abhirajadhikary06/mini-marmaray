@@ -1,0 +1,24 @@
+[
+  {
+    "tier": "smoke",
+    "mode": "local",
+    "measured": true,
+    "rows_processed": 250000,
+    "output_bytes": 694045,
+    "elapsed_seconds": 0.2868,
+    "throughput_mb_per_sec": 2.31,
+    "peak_rss_mb": 127.36,
+    "engine_detail": "pyarrow.parquet(compression=zstd)",
+    "stages": [
+      {
+        "job_id": "local_smoke",
+        "stage_name": "generate_salt_and_write_parquet_zstd",
+        "duration_seconds": 0.22247915399930207,
+        "rows_processed": 250000,
+        "rows_quarantined": 0,
+        "bytes_written": 694045,
+        "status": "ok"
+      }
+    ]
+  }
+]
