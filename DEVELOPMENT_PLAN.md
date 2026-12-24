@@ -200,3 +200,11 @@
     - DistributedCassandraBulkSink — uses Spark’s Cassandra connector to write the DataFrame to Cassandra
     - HiveBulkConfig — stores and checks Hive settings, such as database, table, file format, compression and partitioning
     - DistributedHiveBulkSink — writes the DataFrame to a Hive table, either by saving the table or inserting into it
+- state.py — Implements partition-level checkpointing and atomic state transitions. Instead of a single “job succeeded” flag, it records per-partition completion markers and commit state so retries only redo unfinished slices. **It provides storage for checkpoints and metadata, tracks progress such as offsets for individual stream partitions and saves versioned data so updates can detect conflicts instead of silently overwriting newer state.** It contains:
+    - StateVersionConflictError — signals that a write used an outdated version
+    - AtomicStateStoreProtocol — defines the basic store operations: read a value and update it with a version check
+    - InMemoryAtomicStateStore — implements that store in memory, mainly for fast tests
+    - LocalAtomicFileStateStore — saves state in local JSON files, using temporary-file replacement when writing
+    - PartitionCheckpoint — represents a job’s saved offsets for its partitions along with a verssion
+    - PartitionCheckpointManager — loads checkpoints and updates one partition’s offset at a time
+    - DistributedMetadataManager — reads and updates versioned metadata for a named job or dataset. Updates use compare-and-swap, so stale writes are rejected
