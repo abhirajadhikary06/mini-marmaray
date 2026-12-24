@@ -133,16 +133,26 @@
 - CassandraSource & CassandraSink (cassandra_connector.py) — NoSQL wide-column connector backed by `CassandraClientProtocol` . `CassandraSource` builds a CQL `SELECT` query for `keyspace.table` with optional `columns` , `where` and `limit` . `CassandraSink` uses parameterized CQL `INSERT ... VALUES (%s, ....)` statements with optional `USING TTL <seconds>` for automatic row expiration
 
 ## Phase 7 — Validation Against Original Marmaray
-- [ ] Compare architecture
-- [ ] Compare component responsibilities
-- [ ] Compare data flow
-- [ ] Compare error handling
-- [ ] Compare metadata behavior
-- [ ] Compare checkpointing
-- [ ] Compare retry behavior
-- [ ] Compare connector functionality
-- [ ] Compare job lifecycle
-- [ ] Document intentional differences between Java and Python implementations
+- [x] Compare architecture
+- [x] Compare component responsibilities
+- [x] Compare data flow
+- [x] Compare error handling
+- [x] Compare metadata behavior
+- [x] Compare checkpointing
+- [x] Compare retry behavior
+- [x] Compare connector functionality
+- [x] Compare job lifecycle
+- [x] Document intentional differences between Java and Python implementations
+
+## Implementation of Phase 7
+| Phase 7 Area | `mini-marmaray` (What You Built) | Original Marmaray (Uber) | Intentional Difference |
+| :--- | :--- | :--- | :--- |
+| **Architecture & Components** | Modular Python layers: `sources/`, `sinks/`, `transformations/`, `reliability/`, `metadata/`, `job/`, `connectors/`. | Java/Spark multi-module Maven repo (`marmaray-common`, `marmaray-jobs`, etc.). | Single lightweight Python package with `Protocol`-based DI instead of heavy JVM/Guice wiring. |
+| **Data Flow** | `ISource.get_data()` → `ForkOperator` / processors → `ISink.write()` inside a `JobDag`. | `IWorkUnitCalculator` → Spark RDD/DataFrame pipeline → `ISink` with Avro payloads. | Works both in-memory (pure Python dicts/Avro payloads) and with Spark, so unit tests run in milliseconds. |
+| **Error Handling & Retries** | `RetryPolicy` (backoff), `FailureHandler`, `IdempotencyTracker`. | Built-in retry configs and error tables (e.g., Cassandra/Hive error sinks). | Explicit, composable helper classes instead of tightly coupled Spark job wrappers. |
+| **Metadata & Checkpointing** | `MetadataManager` + `CheckpointManager` (offset recovery). | Persistent metadata manager backed by external stores (HDFS/Hive/ZK). | Clean abstraction ready for external stores; file/in-memory by default for local dev. |
+| **Connectors** | `File`, `Kafka`, `HDFS`, `Hive`, `Hudi`, `Cassandra` behind client `Protocol`s. | Native Java clients for Kafka, HDFS, Hive, Hudi, Cassandra. | Zero hard broker/cluster dependencies for testing; swap real drivers in production. |
+| **Job Lifecycle & Reporting** | `JobDag` (topological sort) → `JobManager` (`pending` → `running` → `succeeded`/`failed`/`skipped`) → `MetricsCollector` + `StatusTracker` + `JobReporter`. | `JobManager` + `JobDag` + metrics/status reporting to Graphite/logs. | Structured `PipelineReport` JSON output built directly in. |
 
 ## Phase 8 — Improvements and New Features
 - [ ] Identify limitations in original Marmaray
