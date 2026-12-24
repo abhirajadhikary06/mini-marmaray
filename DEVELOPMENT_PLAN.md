@@ -179,3 +179,10 @@
     - ColumnarStorageConfig — describes the file path, format (Parquet or Avro), compression, write mode and optional partitioning
     - DistributedFileColumnarSource, DistributedHDFSColumnarSource — the source classes read files into a Spark DataFrame, for the HDFS it just checks the HDFS URI.
     - DistributedFileColumnarSink, DistributedHDFSColumnarSink — the sink classes write a Spark DataFrame to files, for HDFS it just checks the HDFS URI.
+- transform.py — Houses distributed data shaping most notably `KeySaltingTransform` - Internally it appends a salt bucket column (derived from a hash modulo `salt_buckets` or `key_columns` ) so hot keys spread across partitions during shuffles and joins, then lets downstream stages strip or aggregate back. They are lazy in nature and initiates when a Spark action is called. It contains:
+    - SelectColumnsTransform — Selects a column for transformation
+    - RenameColumnsTransform — Renaming of a column
+    - FilterExprTransform — Filters row using a SparkSQL condition
+    - ArrowUDFTransform — Apply a vectorized Arrow/Pandas UDF for logic that’s difficult to express with PySpark’s built in functions
+    - NativeColumnTransform — Adds or replaces a column using Spark expressions.
+    - TransformPipeline — Runs several transforms in order
