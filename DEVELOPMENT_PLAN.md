@@ -195,3 +195,8 @@
     - KafkaStreamingConfig — holds settings such as Kafka servers, topic, starting offsets, checkpoint location and read/write options
     - DistributedKafkaStreamingSource — reads records from a Kafka topic as a streaming DataFrame
     - DistributedKafkaStreamingSink — writes a streaming DataFrame to Kafka and requires a checkpoint location so Spark can track progress and recover
+- bulk_loaders.py — Replaces slow row-by-row sink writes with chunked/batched or partition-parallel load abstractions. Internally it groups records into flushable chunks and tracks per-chunk row/byte counts so sink can absorb higher throughput without per-record RPC overhead. It a module for writing Spark DataFrames to Cassandra or Hive in parallel. It contains:
+    - CassandraBulkConfig — stores and checks Cassandra settings, such as keyspace, table, batch size, and consistency level
+    - DistributedCassandraBulkSink — uses Spark’s Cassandra connector to write the DataFrame to Cassandra
+    - HiveBulkConfig — stores and checks Hive settings, such as database, table, file format, compression and partitioning
+    - DistributedHiveBulkSink — writes the DataFrame to a Hive table, either by saving the table or inserting into it
