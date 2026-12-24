@@ -191,3 +191,7 @@
     - DistributedLakehouseSource — reads a table as a snapshot or with a starting version or snapshot ID, reads incrementally
     - DistributedLakehouseSink — writes a DataFrame to a table with options for append, overwrite, or merge-style writes.
     - make_lakehouse_config — is a helper for creating the configuration
+- kafka_streaming.py — Captures streaming micro batch contracts: offset ranges, watermark/window boundaries and consumer to lakehouse handoff metadata so stream runs can share the same reporting vocubulary as batch runs. In short it connects Kafka topics to Spark Structured Streaming.
+    - KafkaStreamingConfig — holds settings such as Kafka servers, topic, starting offsets, checkpoint location and read/write options
+    - DistributedKafkaStreamingSource — reads records from a Kafka topic as a streaming DataFrame
+    - DistributedKafkaStreamingSink — writes a streaming DataFrame to Kafka and requires a checkpoint location so Spark can track progress and recover
