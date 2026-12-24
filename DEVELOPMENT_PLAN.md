@@ -175,3 +175,7 @@
     - DistributedDataset — A wrapper that holds a PySpark DataFrame along with details such as it’s name, partition columns, watermark and metadata
     - Source, Transform and Sink Interfaces — The expected methods for reading data, transforming it, and writing it. These methods are contracts that other components can implement
     - validate_required_comuns — A function that raises an error if a DataFrame is missing any required columns before running the operation
+- storage.py — Wraps filesystem and object-store path math, directory sizing, cleanup and layout conventions. Instead of scattering `Path` joins and `rglob` byte counters across job, it centralizes how output folders and part files are inspected. **It provides components for reading and writing distributed data files using Spark.** It contains:
+    - ColumnarStorageConfig — describes the file path, format (Parquet or Avro), compression, write mode and optional partitioning
+    - DistributedFileColumnarSource, DistributedHDFSColumnarSource — the source classes read files into a Spark DataFrame, for the HDFS it just checks the HDFS URI.
+    - DistributedFileColumnarSink, DistributedHDFSColumnarSink — the sink classes write a Spark DataFrame to files, for HDFS it just checks the HDFS URI.
