@@ -213,3 +213,10 @@
     - DLQPolicy — stores the rule that defines valid records, plus a default error reason. It rejects blank values.
     - QuarantineRouter — applies the rule to split a DataFrame into valid and quarantined rows
     - DLQWriter — writes valid rows to the primary sink and quarantined rows to the DLQ sink
+- tuning.py — Holds `SparkTuningConfig` and `apply_spark_tuning` . Internally it builds a dictionary of Spark/SQL settings (AQE enabled, partition coalescing, skew-join thresholds, advisory partition sizes, shuffle partitions) and applies them to a `SparkSession`, the exact layer that needed static-vs-runtime filtering on `local[*]` . It holds the Spark settings and helper transforms for improving performance, especially when data is unevenly distributed across partitions.
+    - SparkConfSetterProtocol — describes the Spark configuration setting method the code needs
+    - SparkTunableSessionProtocol —describes the small part of a Spark session needed to apply settings
+    - SparkTuningConfig — stores and validates settings for Adaptive Query Execution (AQE), shuffle partitions, memory, and other Spark options. It can convert them into Spark configuration entries
+    - apply_spark_tuning — applies the configuration entries to Spark session
+    - KeySaltingTransform — adds a deterministic salt value to rows based on key columns, helping spread hot keys across partitions
+    - SaltUnsaltingTransformer — drops the temporary salt column after it is no longer needed
