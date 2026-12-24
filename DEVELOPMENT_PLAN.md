@@ -171,4 +171,7 @@
 ## Implementation of Phase 8
 
 - **__init__.**py  — It is the public barrel file. It re-exports the dataclasses, transformers, loaders, state managers, DLQ helpers, tuning configs, and metrics records so callers import from one namespace instead of memorizing internal submodules.
- 
+- contract.py — Defines the data shapes and invariants (typically frozen dataclasses or types schemas) for partitions, work unit, and batch metadata. Internally it guards against missing keys, negative counts or mismatches schema version before I/O starts. It contains:
+    - DistributedDataset — A wrapper that holds a PySpark DataFrame along with details such as it’s name, partition columns, watermark and metadata
+    - Source, Transform and Sink Interfaces — The expected methods for reading data, transforming it, and writing it. These methods are contracts that other components can implement
+    - validate_required_comuns — A function that raises an error if a DataFrame is missing any required columns before running the operation
