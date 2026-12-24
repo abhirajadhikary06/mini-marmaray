@@ -220,3 +220,11 @@
     - apply_spark_tuning — applies the configuration entries to Spark session
     - KeySaltingTransform — adds a deterministic salt value to rows based on key columns, helping spread hot keys across partitions
     - SaltUnsaltingTransformer — drops the temporary salt column after it is no longer needed
+- observability.py — Implements `DistributedMetricsRecorder` and `StageMetrics` . Internally `stage_timer` uses a context manager with monotonic timing (`perf_counter` ) to record `duration_seconds` , `rows_processed` , `rows_quarantined` , `bytes_written` and `status` per stage for export to Prometheus/OpenTelemetry-style payloads or JSON reports
+    - StageMetrics — records a stage’s duration, processed and quarantined row counts, bytes written, and status
+    - PartitionMetrics — records a partition’s offset, lag, and processing time
+    - MetricsExporterProtocol — defines the methods an exporter needs to provide for stage and partition metrics
+    - PrometheusTextExporter — formats metrics as Prometheus exposition text
+    - OpenTelemetryPayloadExporter — formats metrics as JSON compatible, OpenTelemetry-style data
+    - _StageTimeState - holds counts and status while a stage is being timed
+    - DistributedMetricsRecorder — collects stage and partition metrics, times stages with a context manager and exports the collected metrics
