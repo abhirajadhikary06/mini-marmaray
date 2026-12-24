@@ -186,3 +186,8 @@
     - ArrowUDFTransform — Apply a vectorized Arrow/Pandas UDF for logic that’s difficult to express with PySpark’s built in functions
     - NativeColumnTransform — Adds or replaces a column using Spark expressions.
     - TransformPipeline — Runs several transforms in order
+- lakehouse.py — Models table-level concepts (snapshots, partition specs, compaction/write intents, compression defaults like ZSTD). It acts as a metadata friendly facade over raw Parquet fields rather than locking you into one vendor SDK. It provides Spark components for reading from and writing to Delta Lake, Iceberg, Hudi tables.
+    - LakehouseTableConfig — holds table settings such as path, format, write mode, partition columns and merge key
+    - DistributedLakehouseSource — reads a table as a snapshot or with a starting version or snapshot ID, reads incrementally
+    - DistributedLakehouseSink — writes a DataFrame to a table with options for append, overwrite, or merge-style writes.
+    - make_lakehouse_config — is a helper for creating the configuration
