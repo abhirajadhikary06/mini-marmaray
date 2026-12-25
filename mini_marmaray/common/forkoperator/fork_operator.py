@@ -58,7 +58,8 @@ class ForkOperator:
         error_reason: str = "Failed validation condition",
         error_col: str = "_fork_error",
     ) -> tuple[DataFrame, DataFrame]:
-        """Split a Spark DataFrame into ``(valid_df, error_df)``."""
-        valid_df = df.filter(valid_condition)
-        error_df = df.filter(~valid_condition).withColumn(error_col, F.lit(error_reason))
+        """Split a Spark DataFrame into ``(valid_df, error_df)`` with NULLs routed to errors."""
+        safe_condition = F.coalesce(valid_condition, F.lit(False))
+        valid_df = df.filter(safe_condition)
+        error_df = df.filter(~safe_condition).withColumn(error_col, F.lit(error_reason))
         return valid_df, error_df
