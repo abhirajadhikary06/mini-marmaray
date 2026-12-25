@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import shutil
+import uuid
 from abc import abstractmethod
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -49,7 +51,10 @@ class ParquetDataFrameSink(CommitableSink):
         self._prepared = False
 
     def prepare(self) -> None:
-        """Create a clean staging directory for the upcoming write."""
+        """Create a clean, unique staging directory for the upcoming write."""
+        self.abort()
+        run_id = uuid.uuid4().hex
+        self._staging_dir = self._output_dir.parent / f".staging_{self._output_dir.name}_{run_id}"
         self._staging_dir.mkdir(parents=True, exist_ok=True)
         self._staged_count = 0
         self._prepared = True
@@ -66,7 +71,7 @@ class ParquetDataFrameSink(CommitableSink):
         self._staged_count += row_count
 
     def commit(self) -> CommitResult:
-        """Promote staged Parquet files to the target output directory."""
+        """Promote staged Parquet files to the target output directory safely."""
         if not self._staging_dir.exists():
             return CommitResult(
                 committed=False,
@@ -75,18 +80,33 @@ class ParquetDataFrameSink(CommitableSink):
                 metadata={"reason": "nothing_staged"},
             )
 
-        if self._mode == "overwrite" and self._output_dir.exists():
-            for item in self._output_dir.rglob("*"):
-                if item.is_file():
-                    item.unlink()
+        self._output_dir.parent.mkdir(parents=True, exist_ok=True)
 
-        self._output_dir.mkdir(parents=True, exist_ok=True)
-        for staged_file in self._staging_dir.rglob("*"):
-            if staged_file.is_file():
-                rel = staged_file.relative_to(self._staging_dir)
-                dest = self._output_dir / rel
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                staged_file.replace(dest)
+        if self._mode == "overwrite":
+            backup_dir: Path | None = None
+            if self._output_dir.exists():
+                backup_dir = self._output_dir.parent / (
+                    f".backup_{self._output_dir.name}_{uuid.uuid4().hex}"
+                )
+                self._output_dir.replace(backup_dir)
+
+            try:
+                self._staging_dir.replace(self._output_dir)
+            except Exception:
+                if backup_dir is not None and backup_dir.exists() and not self._output_dir.exists():
+                    backup_dir.replace(self._output_dir)
+                raise
+            else:
+                if backup_dir is not None and backup_dir.exists():
+                    shutil.rmtree(backup_dir)
+        else:
+            self._output_dir.mkdir(parents=True, exist_ok=True)
+            for staged_file in self._staging_dir.rglob("*"):
+                if staged_file.is_file():
+                    rel = staged_file.relative_to(self._staging_dir)
+                    dest = self._output_dir / rel
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    staged_file.replace(dest)
 
         self.abort()
         return CommitResult(
@@ -99,11 +119,6 @@ class ParquetDataFrameSink(CommitableSink):
     def abort(self) -> None:
         """Remove temporary staging files if they exist."""
         if self._staging_dir.exists():
-            for item in sorted(self._staging_dir.rglob("*"), reverse=True):
-                if item.is_file():
-                    item.unlink()
-                elif item.is_dir():
-                    item.rmdir()
-            if self._staging_dir.exists():
-                self._staging_dir.rmdir()
+            shutil.rmtree(self._staging_dir)
         self._prepared = False
+        
