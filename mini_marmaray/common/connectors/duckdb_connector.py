@@ -35,7 +35,9 @@ class DuckDBCursorProtocol(Protocol):
 class DuckDBConnectionProtocol(Protocol):
     """Minimal DuckDB connection interface."""
 
-    def execute(self, query: str, parameters: Sequence[Any] | None = None) -> DuckDBCursorProtocol: ...
+    def execute(
+        self, query: str, parameters: Sequence[Any] | None = None
+    ) -> DuckDBCursorProtocol: ...
 
     def executemany(
         self, query: str, parameters: Sequence[Sequence[Any]] | None = None
@@ -131,7 +133,8 @@ class DuckDBSource(ISource):
                     break
                 yield [dict(zip(col_names, row, strict=False)) for row in rows]
         finally:
-            cursor.close()
+            if cursor is not conn:
+                cursor.close()
             if owns_conn:
                 conn.close()
 
