@@ -7,7 +7,7 @@ import json
 import os
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
-from typing import Any, Literal, Protocol
+from typing import Any, Literal, Protocol, cast
 
 from mini_marmaray.common.data.avro_payload import AvroPayload
 from mini_marmaray.common.sinks.sink import ISink
@@ -26,39 +26,35 @@ class S3ClientProtocol(Protocol):
 
 @dataclass(frozen=True)
 class S3Config:
-    """Configuration for AWS S3 or S3-compatible services such as MinIO.
-
-    Credentials are never hard-coded here; omit ``access_key_id`` /
-    ``secret_access_key`` to use the standard AWS credential chain or
-    environment variables (``AWS_ACCESS_KEY_ID``, ``AWS_SECRET_ACCESS_KEY``,
-    ``AWS_ENDPOINT_URL``).
-    """
-
     endpoint_url: str | None = None
     region_name: str | None = None
     access_key_id: str | None = None
     secret_access_key: str | None = None
     session_token: str | None = None
     use_ssl: bool = True
+    force_path_style: bool = False
 
     @classmethod
     def from_env(cls) -> S3Config:
-        """Build configuration from standard environment variables."""
         use_ssl_raw = os.getenv("S3_USE_SSL", "true").strip().lower()
+        path_style_raw = os.getenv("S3_FORCE_PATH_STYLE", "false").strip().lower()
         return cls(
             endpoint_url=os.getenv("S3_ENDPOINT_URL") or os.getenv("AWS_ENDPOINT_URL"),
-            region_name=os.getenv("AWS_REGION") or os.getenv("AWS_DEFAULT_REGION"),
+            region_name=(
+                os.getenv("S3_REGION") or os.getenv("AWS_DEFAULT_REGION") or os.getenv("AWS_REGION")
+            ),
             access_key_id=os.getenv("AWS_ACCESS_KEY_ID"),
             secret_access_key=os.getenv("AWS_SECRET_ACCESS_KEY"),
             session_token=os.getenv("AWS_SESSION_TOKEN"),
             use_ssl=use_ssl_raw not in {"false", "0", "no"},
+            force_path_style=path_style_raw in {"true", "1", "yes"},
         )
 
 
 def create_s3_client(config: S3Config | None = None) -> S3ClientProtocol:
-    """Create a boto3 S3 client using lazy optional imports."""
     try:
-        import boto3  # type: ignore[import-not-found]
+        import boto3  # type: ignore[import-not-found, import-untyped]
+        from botocore.config import Config as BotoConfig  # type: ignore[import-not-found, import-untyped]
     except ImportError as exc:
         raise ImportError(
             "boto3 is required for S3Source/S3Sink; install with `pip install 'mini-marmaray[s3]'`"
@@ -76,19 +72,20 @@ def create_s3_client(config: S3Config | None = None) -> S3ClientProtocol:
         kwargs["aws_secret_access_key"] = cfg.secret_access_key
     if cfg.session_token:
         kwargs["aws_session_token"] = cfg.session_token
+    if cfg.force_path_style:
+        kwargs["config"] = BotoConfig(s3={"addressing_style": "path"})
 
-    return boto3.client("s3", **kwargs)
+    return cast(S3ClientProtocol, boto3.client("s3", **kwargs))
 
 
 def _import_pyarrow_parquet() -> tuple[Any, Any]:
     """Lazily import pyarrow and pyarrow.parquet."""
     try:
-        import pyarrow as pa  # type: ignore[import-not-found]
-        import pyarrow.parquet as pq  # type: ignore[import-not-found]
+        import pyarrow as pa  # type: ignore[import-not-found, import-untyped]
+        import pyarrow.parquet as pq  # type: ignore[import-not-found, import-untyped]
     except ImportError as exc:
         raise ImportError(
-            "pyarrow is required for Parquet S3 I/O; "
-            "install with `pip install 'mini-marmaray[s3]'`"
+            "pyarrow is required for Parquet S3 I/O; install with `pip install 'mini-marmaray[s3]'`"
         ) from exc
     return pa, pq
 
@@ -139,7 +136,11 @@ class S3Source(ISource):
             for raw_line in body.iter_lines():
                 if not raw_line:
                     continue
-                line = raw_line.decode("utf-8").strip() if isinstance(raw_line, bytes) else raw_line.strip()
+                line = (
+                    raw_line.decode("utf-8").strip()
+                    if isinstance(raw_line, bytes)
+                    else raw_line.strip()
+                )
                 if not line:
                     continue
                 record = json.loads(line)
