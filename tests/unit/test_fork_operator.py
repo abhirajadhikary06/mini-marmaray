@@ -81,3 +81,16 @@ def test_fork_dataframe_routes_null_validation_to_errors(spark) -> None:
     assert sorted(error_ids) == [2, 3]
     assert len(valid_ids) + len(error_ids) == len(rows)
     assert all(row["_fork_error"] == "Failed validation condition" for row in error_rows)
+
+def test_fork_operator_iter_and_chunks() -> None:
+    operator = ForkOperator()
+    records = (i for i in range(5))  # generator input, not a list
+
+    chunks = list(operator.fork_chunks(records, lambda x: x % 2 == 0, chunk_size=2))
+    assert len(chunks) == 3
+    assert chunks[0].valid == [0]
+    assert [e.record for e in chunks[0].errors] == [1]
+    assert chunks[1].valid == [2]
+    assert [e.record for e in chunks[1].errors] == [3]
+    assert chunks[2].valid == [4]
+    assert chunks[2].errors == []

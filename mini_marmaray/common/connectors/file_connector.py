@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any, Literal
 
@@ -34,16 +34,11 @@ class FileSource(ISource):
         self._offset = offset
         self._limit = limit
 
-    def get_data(self) -> list[AvroPayload]:
-        """Read records as ``AvroPayload`` items."""
-        return [AvroPayload(data=record) for record in self.read()]
-
-    def read(self) -> list[dict[str, Any]]:
-        """Read records starting at ``offset`` up to ``limit`` (if provided)."""
+    def iter_records(self) -> Iterator[dict[str, Any]]:
+        """Yield records lazily starting at ``offset`` up to ``limit`` (if provided)."""
         if not self._path.exists():
             raise FileNotFoundError(f"Source file not found: {self._path}")
 
-        records: list[dict[str, Any]] = []
         end = None if self._limit is None else self._offset + self._limit
 
         if self._format == "jsonl":
@@ -54,7 +49,7 @@ class FileSource(ISource):
                         continue
                     if end is not None and idx >= end:
                         break
-                    records.append(json.loads(stripped))
+                    yield json.loads(stripped)
         elif self._format == "csv":
             with self._path.open("r", encoding="utf-8", newline="") as handle:
                 reader = csv.DictReader(handle)
@@ -63,11 +58,36 @@ class FileSource(ISource):
                         continue
                     if end is not None and idx >= end:
                         break
-                    records.append(dict(row))
+                    yield dict(row)
         else:
             raise ValueError(f"Unsupported file format: {self._format}")
 
-        return records
+    def iter_data(self) -> Iterator[AvroPayload]:
+        """Yield records lazily as ``AvroPayload`` items."""
+        for record in self.iter_records():
+            yield AvroPayload(data=record)
+
+    def iter_chunks(self, chunk_size: int) -> Iterator[list[dict[str, Any]]]:
+        """Yield records in bounded batches of at most ``chunk_size`` items."""
+        if chunk_size <= 0:
+            raise ValueError("chunk_size must be positive")
+
+        chunk: list[dict[str, Any]] = []
+        for record in self.iter_records():
+            chunk.append(record)
+            if len(chunk) >= chunk_size:
+                yield chunk
+                chunk = []
+        if chunk:
+            yield chunk
+
+    def get_data(self) -> list[AvroPayload]:
+        """Read records as ``AvroPayload`` items."""
+        return list(self.iter_data())
+
+    def read(self) -> list[dict[str, Any]]:
+        """Read records starting at ``offset`` up to ``limit`` (if provided)."""
+        return list(self.iter_records())
 
 
 class FileSink(ISink):
@@ -78,23 +98,27 @@ class FileSink(ISink):
         self._format = file_format
 
     def write(self, data: Iterable[AvroPayload | dict[str, Any]]) -> None:
-        """Atomically write ``data`` to the configured target file."""
-        records = [record.data if isinstance(record, AvroPayload) else record for record in data]
+        """Atomically stream ``data`` to the configured target file."""
         self._path.parent.mkdir(parents=True, exist_ok=True)
         temp_path = self._path.with_suffix(f"{self._path.suffix}.tmp")
+
+        records = (record.data if isinstance(record, AvroPayload) else record for record in data)
 
         if self._format == "jsonl":
             with temp_path.open("w", encoding="utf-8") as handle:
                 for record in records:
                     handle.write(json.dumps(record, sort_keys=True) + "\n")
         elif self._format == "csv":
-            fieldnames = list(records[0].keys()) if records else []
             with temp_path.open("w", encoding="utf-8", newline="") as handle:
-                writer = csv.DictWriter(handle, fieldnames=fieldnames)
-                if fieldnames:
-                    writer.writeheader()
-                    writer.writerows(records)
+                writer: csv.DictWriter[str] | None = None
+                for record in records:
+                    if writer is None:
+                        fieldnames = list(record.keys())
+                        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+                        writer.writeheader()
+                    writer.writerow(record)
         else:
             raise ValueError(f"Unsupported file format: {self._format}")
 
         temp_path.replace(self._path)
+        

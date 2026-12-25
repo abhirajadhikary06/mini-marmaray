@@ -63,3 +63,27 @@ def test_file_source_jsonl_offset_and_limit_ignore_blank_lines(tmp_path: Path) -
 
     records = FileSource(path, file_format="jsonl", offset=1, limit=2).read()
     assert records == [{"id": 2}, {"id": 3}]
+
+def test_file_source_iter_records_and_chunks(tmp_path: Path) -> None:
+    file_path = tmp_path / "stream.jsonl"
+    file_path.write_text(
+        "\n".join(f'{{"id": {i}}}' for i in range(5)) + "\n",
+        encoding="utf-8",
+    )
+
+    source = FileSource(file_path, file_format="jsonl")
+
+    stream = source.iter_records()
+    assert next(stream) == {"id": 0}
+    assert list(stream) == [{"id": 1}, {"id": 2}, {"id": 3}, {"id": 4}]
+
+    chunks = list(source.iter_chunks(chunk_size=2))
+    assert chunks == [
+        [{"id": 0}, {"id": 1}],
+        [{"id": 2}, {"id": 3}],
+        [{"id": 4}],
+    ]
+
+    with pytest.raises(ValueError, match="chunk_size must be positive"):
+        list(source.iter_chunks(chunk_size=0))
+        
