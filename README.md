@@ -31,6 +31,22 @@ source .venv/bin/activate  # Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install -e .
 ```
 
+For AWS S3 or MinIO support, install the optional dependencies:
+
+```bash
+uv sync --extra s3
+# or, in an active virtual environment:
+python -m pip install -e ".[s3]"
+```
+
+To run the S3 round-trip smoke test against local MinIO:
+
+```bash
+docker compose -f docker-compose.minio.yml up -d --wait
+uv run --extra s3 python scripts/smoke_minio.py
+docker compose -f docker-compose.minio.yml down
+```
+
 ## Run the example
 
 The [Phase 1–7 pipeline example](examples/phase_1_7_pipeline_example.py) reads JSONL records
@@ -50,8 +66,8 @@ Run example-001: read=3, valid=2, errors=1, checkpoint=3
 ## Connector support
 
 The in-process connectors use small client protocols so they can be tested without service
-dependencies. Except for local files, the package does not currently bundle concrete client
-adapters for these services.
+dependencies. S3/MinIO has an optional `boto3` adapter; the other listed service connectors need
+you to provide an adapter implementing their protocol.
 
 | Connector | What is included | What you need to provide |
 | --- | --- | --- |
@@ -61,6 +77,7 @@ adapters for these services.
 | Hive | Query and insert logic using `HiveClientProtocol` | A Hive client adapter |
 | Hudi (single-process) | Read/write logic and Hudi option configuration using `HudiClientProtocol` | A Hudi client adapter |
 | Cassandra (single-process) | CQL source and sink logic using `CassandraClientProtocol` | A Cassandra client adapter |
+| S3 / MinIO | JSONL and Parquet source and sink using the optional `boto3` and `pyarrow` dependencies | AWS S3 credentials or an S3-compatible service |
 
 The separate distributed package uses Spark DataFrame APIs for Parquet/Avro files, HDFS,
 Structured Streaming Kafka, Hive and Cassandra bulk writes, and Delta/Iceberg/Hudi tables.
