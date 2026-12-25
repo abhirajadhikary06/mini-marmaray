@@ -104,6 +104,21 @@ def test_duckdb_sink_and_source_avro_payload_roundtrip() -> None:
     assert payloads[0].metadata["database"] == ":memory:"
 
 
+def test_duckdb_source_keeps_injected_connection_open_between_reads() -> None:
+    duckdb = pytest.importorskip("duckdb")
+    conn = duckdb.connect(":memory:")
+    try:
+        conn.execute("CREATE TABLE events (id INTEGER)")
+        conn.execute("INSERT INTO events VALUES (1), (2), (3)")
+        source = DuckDBSource(table="events", connection=conn, batch_size=2)
+
+        expected = [{"id": 1}, {"id": 2}, {"id": 3}]
+        assert source.read() == expected
+        assert source.read() == expected
+    finally:
+        conn.close()
+
+
 def test_duckdb_source_requires_query_or_table_exclusively() -> None:
     conn = FakeDuckDBConnection()
     with pytest.raises(ValueError, match="exactly one"):

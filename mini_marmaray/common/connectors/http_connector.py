@@ -9,9 +9,9 @@ import time
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal, Protocol
+from typing import Any, Literal, Protocol, cast
 
-from mini_marmaray.common.connectors.configuration import redact_mapping
+from mini_marmaray.common.configuration.configuration import redact_mapping
 from mini_marmaray.common.data.avro_payload import AvroPayload
 from mini_marmaray.common.sources.source import ISource
 
@@ -61,12 +61,15 @@ class HttpAuthConfig:
 
     @classmethod
     def from_env(cls) -> HttpAuthConfig:
-        raw_type = os.getenv("HTTP_AUTH_TYPE", "none").strip().lower()
-        auth_type: AuthType = (
-            raw_type
-            if raw_type in {"none", "bearer", "api_key_header", "api_key_query", "basic"}
-            else "none"
-        )
+        raw_type: str = os.getenv("HTTP_AUTH_TYPE", "none").strip().lower()
+        supported_auth_types: dict[str, AuthType] = {
+            "none": "none",
+            "bearer": "bearer",
+            "api_key_header": "api_key_header",
+            "api_key_query": "api_key_query",
+            "basic": "basic",
+        }
+        auth_type = supported_auth_types.get(raw_type, "none")
         return cls(
             auth_type=auth_type,
             token=os.getenv("HTTP_AUTH_TOKEN") or os.getenv("HTTP_API_KEY"),
@@ -133,7 +136,7 @@ def create_http_client() -> HttpClientProtocol:
         raise ImportError(
             "httpx is required for HttpSource; install with `pip install 'mini-marmaray[http]'`"
         ) from exc
-    return httpx.Client()
+    return cast(HttpClientProtocol, httpx.Client())
 
 
 class HttpSource(ISource):
@@ -335,9 +338,7 @@ class HttpSource(ISource):
 
             raw_records = _extract_path(payload, pag.records_path)
             if not isinstance(raw_records, list):
-                raise ValueError(
-                    f"Expected list at pagination records_path {pag.records_path!r}"
-                )
+                raise ValueError(f"Expected list at pagination records_path {pag.records_path!r}")
             records = [r for r in raw_records if isinstance(r, dict)]
 
             if logger.isEnabledFor(logging.DEBUG) and records:

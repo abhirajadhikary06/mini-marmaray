@@ -65,19 +65,38 @@ Run example-001: read=3, valid=2, errors=1, checkpoint=3
 
 ## Connector support
 
-The in-process connectors use small client protocols so they can be tested without service
-dependencies. S3/MinIO has an optional `boto3` adapter; the other listed service connectors need
-you to provide an adapter implementing their protocol.
+Service connector source/sink logic is built against client protocols, so it can be tested with
+fakes or used with a custom client. The adapters below implement those protocols using optional
+client libraries or an application-configured runtime:
 
-| Connector | What is included | What you need to provide |
+| Connector | Production adapter | Install/runtime requirement |
 | --- | --- | --- |
-| Local file | JSONL and CSV source and sink using the local filesystem | Nothing beyond the package |
-| Kafka (single-process) | Source and sink logic using `KafkaConsumerProtocol` and `KafkaProducerProtocol` | A Kafka client adapter that implements those protocols |
-| HDFS | JSONL source and sink logic using `HDFSClientProtocol` | An HDFS client adapter |
-| Hive | Query and insert logic using `HiveClientProtocol` | A Hive client adapter |
-| Hudi (single-process) | Read/write logic and Hudi option configuration using `HudiClientProtocol` | A Hudi client adapter |
-| Cassandra (single-process) | CQL source and sink logic using `CassandraClientProtocol` | A Cassandra client adapter |
-| S3 / MinIO | JSONL and Parquet source and sink using the optional `boto3` and `pyarrow` dependencies | AWS S3 credentials or an S3-compatible service |
+| Local file | Built in | None |
+| Kafka (single-process) | `KafkaPythonConsumerAdapter` / `create_kafka_consumer()` and `KafkaPythonProducerAdapter` / `create_kafka_producer()` | `mini-marmaray[kafka]`; configure broker and security options; consumer auto-commit is off by default, so commit after downstream success |
+| Cassandra (single-process) | `CassandraDriverAdapter` / `create_cassandra_client()` | `mini-marmaray[cassandra]`; configure contact points and credentials |
+| HDFS | `WebHDFSAdapter` / `create_webhdfs_client()` for WebHDFS/HttpFS | `mini-marmaray[hdfs]`; Kerberos users can wrap an `hdfs` Kerberos client |
+| Hive | `PyHiveClientAdapter` / `create_pyhive_client()` for HiveServer2 | `mini-marmaray[hive]`; pass PyHive authentication options |
+| Hudi (single-process) | `SparkHudiClientAdapter` using a configured `SparkSession` | PySpark is installed with the package; a compatible Hudi Spark bundle must be on Spark's classpath; reads materialize results in memory |
+| S3 / MinIO | Boto3-backed source and sink | `mini-marmaray[s3]`; configure AWS credentials or an S3-compatible service |
+| PostgreSQL | Psycopg-backed source and sink | `mini-marmaray[postgres]` |
+| DuckDB | DuckDB-backed source and sink | `mini-marmaray[duckdb]` |
+| HTTP/REST | HTTPX-backed source | `mini-marmaray[http]` |
+
+Install any combination of Python service clients with `uv sync --extra <name>` (or
+`python -m pip install -e ".[<name>]"`). For example:
+
+```bash
+uv sync --extra kafka --extra cassandra --extra hdfs --extra hive
+```
+
+`uv sync --extra all` installs all pip-installable adapters. Hudi's Spark bundle is not a Python
+package; add a bundle compatible with the Spark/Hudi versions to the Spark runtime separately.
+Adapters can also wrap clients configured by the application, which is useful for custom TLS,
+Kerberos, or cloud authentication.
+
+The optional Hive adapter uses PyHive, whose upstream project currently labels itself unsupported.
+Review that dependency's maintenance status before adopting it in production; applications can use
+another HiveServer2 DB-API client by implementing `HiveClientProtocol`.
 
 The separate distributed package uses Spark DataFrame APIs for Parquet/Avro files, HDFS,
 Structured Streaming Kafka, Hive and Cassandra bulk writes, and Delta/Iceberg/Hudi tables.

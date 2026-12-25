@@ -1,3 +1,7 @@
+from mini_marmaray.common.connectors.cassandra_adapter import (
+    CassandraDriverAdapter,
+    create_cassandra_client,
+)
 from mini_marmaray.common.connectors.cassandra_connector import (
     CassandraClientProtocol,
     CassandraSink,
@@ -12,11 +16,13 @@ from mini_marmaray.common.connectors.duckdb_connector import (
     normalize_db_path,
 )
 from mini_marmaray.common.connectors.file_connector import FileSink, FileSource
+from mini_marmaray.common.connectors.hdfs_adapter import WebHDFSAdapter, create_webhdfs_client
 from mini_marmaray.common.connectors.hdfs_connector import (
     HDFSClientProtocol,
     HDFSSink,
     HDFSSource,
 )
+from mini_marmaray.common.connectors.hive_adapter import PyHiveClientAdapter, create_pyhive_client
 from mini_marmaray.common.connectors.hive_connector import (
     HiveClientProtocol,
     HiveSink,
@@ -32,11 +38,18 @@ from mini_marmaray.common.connectors.http_connector import (
     PaginationConfig,
     create_http_client,
 )
+from mini_marmaray.common.connectors.hudi_adapter import SparkHudiClientAdapter
 from mini_marmaray.common.connectors.hudi_connector import (
     HudiClientProtocol,
     HudiSink,
     HudiSource,
     HudiWriteConfig,
+)
+from mini_marmaray.common.connectors.kafka_adapter import (
+    KafkaPythonConsumerAdapter,
+    KafkaPythonProducerAdapter,
+    create_kafka_consumer,
+    create_kafka_producer,
 )
 from mini_marmaray.common.connectors.kafka_connector import (
     KafkaConsumerProtocol,
@@ -63,6 +76,7 @@ from mini_marmaray.common.connectors.s3_connector import (
 
 __all__ = [
     "CassandraClientProtocol",
+    "CassandraDriverAdapter",
     "CassandraSink",
     "CassandraSource",
     "DuckDBConnectionProtocol",
@@ -87,6 +101,8 @@ __all__ = [
     "HudiSink",
     "HudiSource",
     "HudiWriteConfig",
+    "KafkaPythonConsumerAdapter",
+    "KafkaPythonProducerAdapter",
     "KafkaConsumerProtocol",
     "KafkaMessage",
     "KafkaProducerProtocol",
@@ -98,13 +114,21 @@ __all__ = [
     "PostgresCursorProtocol",
     "PostgresSink",
     "PostgresSource",
+    "PyHiveClientAdapter",
     "S3ClientProtocol",
     "S3Config",
     "S3Sink",
     "S3Source",
+    "SparkHudiClientAdapter",
+    "WebHDFSAdapter",
+    "create_cassandra_client",
     "create_duckdb_connection",
     "create_http_client",
+    "create_kafka_consumer",
+    "create_kafka_producer",
     "create_postgres_connection",
+    "create_pyhive_client",
     "create_s3_client",
+    "create_webhdfs_client",
     "normalize_db_path",
 ]
