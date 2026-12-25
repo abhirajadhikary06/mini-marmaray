@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Iterator, Sequence
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 from mini_marmaray.common.data.avro_payload import AvroPayload
 from mini_marmaray.common.sinks.sink import ISink
@@ -72,8 +72,11 @@ def create_duckdb_connection(
 
     db_target = normalize_db_path(database)
     if db_target == ":memory:":
-        return duckdb.connect(":memory:")
-    return duckdb.connect(db_target, read_only=read_only)
+        return cast(DuckDBConnectionProtocol, duckdb.connect(":memory:"))
+    return cast(
+        DuckDBConnectionProtocol,
+        duckdb.connect(db_target, read_only=read_only),
+    )
 
 
 class DuckDBSource(ISource):

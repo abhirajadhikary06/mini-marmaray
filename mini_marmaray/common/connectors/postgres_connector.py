@@ -6,7 +6,7 @@ import os
 import re
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 from mini_marmaray.common.data.avro_payload import AvroPayload
 from mini_marmaray.common.sinks.sink import ISink
@@ -86,13 +86,16 @@ def create_postgres_connection(
 
     cfg = config or PostgresConfig.from_env()
     if cfg.dsn:
-        return psycopg.connect(cfg.dsn)
-    return psycopg.connect(
-        host=cfg.host,
-        port=cfg.port,
-        dbname=cfg.dbname,
-        user=cfg.user,
-        password=cfg.password,
+        return cast(PostgresConnectionProtocol, psycopg.connect(cfg.dsn))
+    return cast(
+        PostgresConnectionProtocol,
+        psycopg.connect(
+            host=cfg.host,
+            port=cfg.port,
+            dbname=cfg.dbname,
+            user=cfg.user,
+            password=cfg.password,
+        ),
     )
 
 
