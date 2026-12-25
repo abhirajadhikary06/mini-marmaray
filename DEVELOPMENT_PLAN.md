@@ -296,3 +296,9 @@
     Problem: Connector modules mostly defined client protocols (great for fakes/tests), leaving it unclear what was protocol-only and lacking optional real-client adapters.
     
     Fix: Planned the phased rollout so protocol contracts stay stable while connectors are added, followed by optionsl `pyproject.toml` extras (`kafka` , `hive` , `cassandra` ), lazy-imported adapter classes with clear `ImportError` messages, mocked SDK unit tests and README matric updates
+
+- Issue [#64](https://github.com/abhirajadhikary06/mini-marmaray/issues/64)
+    
+    Problem: `CheckpointManager` lacked tests simulating real process restarts around the two riskiest failure points: crashing before sink commit and crashing after sink commit before saving the checkpoint
+    
+    Fix: Added `tests/unit/test_checkpoint_manager_restart.py`  using `FileMetadataManager` / `CheckpointManager` / `IdempotencyTracker` instances to verify no data loss on pre-commit failure and no silent duplicate write on post commit failure
