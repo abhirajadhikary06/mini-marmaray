@@ -33,7 +33,12 @@ class ScriptedHttpClient:
 
     def get(self, url: str, *, params=None, headers=None, timeout: float = 30.0):
         self.calls.append(
-            {"url": url, "params": dict(params or {}), "headers": dict(headers or {}), "timeout": timeout}
+            {
+                "url": url,
+                "params": dict(params or {}),
+                "headers": dict(headers or {}),
+                "timeout": timeout,
+            }
         )
         return self._responses.pop(0)
 

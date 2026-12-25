@@ -2,15 +2,43 @@
   <img src="assets/marmaray-long.png" alt="mini-marmaray logo">
 </p>
 
-# mini-marmaray
+<h1 align="center">mini-marmaray</h1>
 
-A Python data ingestion and processing framework inspired by Uber Marmaray. It provides
-single-process pipeline building blocks and a separate PySpark-based distributed data plane.
+<p align="center">
+  A Python data ingestion and processing framework inspired by Uber Marmaray, with
+  single-process pipelines and a separate PySpark data plane.
+</p>
+
+<p align="center">
+  <a href="https://github.com/abhirajadhikary06/mini-marmaray/actions/workflows/ci.yml">
+    <img src="https://github.com/abhirajadhikary06/mini-marmaray/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status">
+  </a>
+  <a href="https://www.python.org/">
+    <img src="https://img.shields.io/badge/python-3.12%20%7C%203.13-blue" alt="Python 3.12 and 3.13">
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/github/license/abhirajadhikary06/mini-marmaray" alt="Apache 2.0 license">
+  </a>
+  <a href="https://github.com/abhirajadhikary06/mini-marmaray">
+    <img src="https://img.shields.io/github/stars/abhirajadhikary06/mini-marmaray?style=flat" alt="GitHub stars">
+  </a>
+</p>
+
+## Architecture
+
+<p align="center">
+  <img
+    src="assets/mini-marmaray-architecture(single-processor).png"
+    alt="mini-marmaray single-processor architecture: sources flow through planning, processing, valid and error sinks, with retry and checkpoint handling"
+    width="100%"
+  >
+</p>
 
 ## Requirements
 
-- Python **3.12 or newer**, as declared in `pyproject.toml`. The code uses Python 3.12 syntax.
-- Java and a working Spark runtime are needed for PySpark features and Spark integration tests.
+- Minimum Python version: **3.12**, as declared in `pyproject.toml`.
+- CI-tested Python versions: **3.12 and 3.13**. Newer versions are not yet in the CI matrix.
+- Java 17 and a working Spark runtime are needed for PySpark features and Spark integration tests.
 
 ## Installation
 
@@ -47,7 +75,7 @@ uv run --extra s3 python scripts/smoke_minio.py
 docker compose -f docker-compose.minio.yml down
 ```
 
-## Run the example
+## Run a source-to-sink example
 
 The [Phase 1–7 pipeline example](examples/phase_1_7_pipeline_example.py) reads JSONL records
 from a local file, routes invalid records to a quarantine file, writes valid records to another

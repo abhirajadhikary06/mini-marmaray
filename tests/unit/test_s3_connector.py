@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import io
-import json
 from typing import Any
 
 import pytest
@@ -65,7 +63,9 @@ def test_s3_parquet_roundtrip() -> None:
     sink = S3Sink("lake", "events/data.parquet", file_format="parquet", client=client)
     sink.write([{"id": 1, "name": "alpha"}, {"id": 2, "name": "beta"}])
 
-    source = S3Source("lake", "events/data.parquet", file_format="parquet", client=client, batch_size=1)
+    source = S3Source(
+        "lake", "events/data.parquet", file_format="parquet", client=client, batch_size=1
+    )
     assert list(source.iter_records()) == [
         {"id": 1, "name": "alpha"},
         {"id": 2, "name": "beta"},
