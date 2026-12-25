@@ -12,6 +12,32 @@ from mini_marmaray.common.exceptions import (
     MissingConfigurationError,
 )
 
+_SENSITIVE_KEY_PARTS = (
+    "password",
+    "passwd",
+    "secret",
+    "token",
+    "api_key",
+    "apikey",
+    "credential",
+    "auth",
+)
+REDACTED_VALUE = "***REDACTED***"
+
+
+def is_sensitive_key(key: str) -> bool:
+    """Return True if a configuration key likely holds credentials or secrets."""
+    lowered = key.lower()
+    return any(part in lowered for part in _SENSITIVE_KEY_PARTS)
+
+
+def redact_mapping(values: dict[str, Any]) -> dict[str, Any]:
+    """Return a shallow copy of ``values`` with sensitive entries masked."""
+    return {
+        key: (REDACTED_VALUE if is_sensitive_key(key) else value)
+        for key, value in values.items()
+    }
+
 
 @dataclass
 class Configuration:
@@ -36,6 +62,10 @@ class Configuration:
     def set_property(self, key: str, value: Any) -> None:
         """Set or overwrite a configuration property."""
         self.properties[key] = value
+
+    def redacted_properties(self) -> dict[str, Any]:
+        """Return a safe copy of ``properties`` with sensitive values masked."""
+        return redact_mapping(self.properties)
 
     def get_int(self, key: str, default: int | None = None) -> int:
         """Return a property value coerced to ``int``."""
