@@ -242,3 +242,9 @@
     Problem: `FileSource` skipped blank JSONL lines but `enumarate(handle)` sill counted them as physical line numbers, breaking pagination whenever blank lines existed
     
     Fix: Filtered out empty lines before enumerating so offset and limit count only actual non-empty records. Added a unit test with blank lines
+
+- Issue [#55](https://github.com/abhirajadhikary06/mini-marmaray/issues/55)
+    
+    Problem: Resuing a fixed `.staging_<name>` folder risked leaking leftover files from crashed runs. Worse `overwrite` deleted the old output before moving the new files in, risking total data loss if promotion failed
+    
+    Fix: Created a clean, unique UUID-suffixed staging folder in `prepare()` . On `overwrite` the old output moves to a temporary backup and is restored if promotion fails, only deleting the backup after success. Added tests for stale staging and promotion failure
