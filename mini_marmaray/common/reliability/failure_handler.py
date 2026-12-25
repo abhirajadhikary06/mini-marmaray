@@ -48,17 +48,39 @@ class FailureHandler:
         cleanup: Callable[[], None] | None = None,
         metadata: dict[str, Any] | None = None,
     ) -> FailureRecord:
-        """Persist a ``FailureRecord`` and execute ``cleanup`` if provided."""
-        if cleanup is not None:
-            cleanup()
-
+        """Persist a ``FailureRecord`` first, then run ``cleanup`` and retain any cleanup error."""
+        failure_metadata = dict(metadata or {})
         record = FailureRecord(
             stage=stage,
             error_type=type(error).__name__,
             message=str(error),
             run_id=run_id,
-            metadata=dict(metadata or {}),
+            metadata=failure_metadata,
         )
         self._metadata.set(LAST_FAILURE_KEY, record.to_dict())
         self._metadata.save_metadata()
+
+        if cleanup is not None:
+            try:
+                cleanup()
+            except Exception as cleanup_exc:  # noqa: BLE001
+                updated_metadata = {
+                    **failure_metadata,
+                    "cleanup_error": {
+                        "error_type": type(cleanup_exc).__name__,
+                        "message": str(cleanup_exc),
+                    },
+                }
+                record = FailureRecord(
+                    stage=stage,
+                    error_type=record.error_type,
+                    message=record.message,
+                    run_id=run_id,
+                    occurred_at=record.occurred_at,
+                    metadata=updated_metadata,
+                )
+                self._metadata.set(LAST_FAILURE_KEY, record.to_dict())
+                self._metadata.save_metadata()
+
         return record
+    

@@ -71,3 +71,39 @@ def test_reliability_flow_retry_idempotency_and_checkpoint(tmp_path: Path) -> No
     executed_again, _ = tracker.run_once("batch-100", lambda: 999)
     assert executed_again is False
     assert checkpoints.get_recovery_offset() == 100
+
+def test_failure_handler_persists_original_and_cleanup_error(tmp_path: Path) -> None:
+    meta_path = tmp_path / "meta_cleanup_fail.json"
+    meta = FileMetadataManager(meta_path)
+    handler = FailureHandler(meta)
+
+    def failing_cleanup() -> None:
+        raise OSError("failed to remove staging dir")
+
+    record = handler.handle_failure(
+        stage="sink_commit",
+        run_id="run-003",
+        error=RuntimeError("disk full"),
+        cleanup=failing_cleanup,
+        metadata={"offset": 250},
+    )
+
+    assert record.error_type == "RuntimeError"
+    assert record.message == "disk full"
+    assert record.metadata["offset"] == 250
+    assert record.metadata["cleanup_error"] == {
+        "error_type": "OSError",
+        "message": "failed to remove staging dir",
+    }
+
+    reloaded = FileMetadataManager(meta_path).load_metadata()
+    saved = reloaded["last_failure"]
+    assert saved["run_id"] == "run-003"
+    assert saved["error_type"] == "RuntimeError"
+    assert saved["message"] == "disk full"
+    assert saved["metadata"]["offset"] == 250
+    assert saved["metadata"]["cleanup_error"] == {
+        "error_type": "OSError",
+        "message": "failed to remove staging dir",
+    }
+    
