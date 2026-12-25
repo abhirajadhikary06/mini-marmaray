@@ -237,3 +237,8 @@
     
     Fix: Wrapped the condition with `F.coalesce(valid_condition, F.lit(False))` so `NULL` rows always route to `error_df` . Added a regression test proving zero rows are lost.
     
+- Issue [#54](https://github.com/abhirajadhikary06/mini-marmaray/issues/54)
+    
+    Problem: `FileSource` skipped blank JSONL lines but `enumarate(handle)` sill counted them as physical line numbers, breaking pagination whenever blank lines existed
+    
+    Fix: Filtered out empty lines before enumerating so offset and limit count only actual non-empty records. Added a unit test with blank lines
