@@ -228,3 +228,12 @@
     - OpenTelemetryPayloadExporter — formats metrics as JSON compatible, OpenTelemetry-style data
     - _StageTimeState - holds counts and status while a stage is being timed
     - DistributedMetricsRecorder — collects stage and partition metrics, times stages with a context manager and exports the collected metrics
+
+## Enhancements for the single processor architecture
+
+- Issue [#53](https://github.com/abhirajadhikary06/mini-marmaray/issues/53)
+    
+    Problem: Spark uses three-valued logic (`True` , `False` , `NULL` ). When a validation condition evaluated to `NULL` , both `valid_df`  and `error_df` dropped the row, causing silent data loss.
+    
+    Fix: Wrapped the condition with `F.coalesce(valid_condition, F.lit(False))` so `NULL` rows always route to `error_df` . Added a regression test proving zero rows are lost.
+    
