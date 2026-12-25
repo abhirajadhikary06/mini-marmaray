@@ -254,3 +254,9 @@
     Problem: `KafkaSource` didn’t inherit from `ISource` and returned raw dicts instead of `AvroPayload` . `KafkaMessage` lacked a `partition` field, so multi-partition offsets collided
     
     Fix: Inherited `KafkaSource` from `ISource` , returned `AvroPayload` objects with `topic` , `partition` and `offset` metadata, added `partition: int = 0` to `KafkaMessage` and tracked per-partition offsets in `last_offsets`
+
+- Issue [#57](https://github.com/abhirajadhikary06/mini-marmaray/issues/57)
+    
+    Problem: Operations ran before saving the idempotency key, so a crash right after a successful write could trigger a duplicate on restart. Malformed saved key metadata also silently returned `[]` 
+    
+    Fix: Saved the key as **in-flight** before running the operation, cleared it only if the operation itself failed, and raised `IdempotencyStateError` if a key is stuck in-flight or if saved metadata isn’t a `list[str]`
