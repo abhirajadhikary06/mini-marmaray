@@ -290,3 +290,9 @@
     Problem: `AvroPayload` held a `schema` dict and mentioned `fastavro` in docs, but didn’t actually validate records against the schema or serialize/deserialize real Avro wire bytes
     
     Fix: Rewired `AvroPayload` to compile schemas with `fastavro.schema.parse_schema` , validate records in `validate_schema()` (raising `AvroSchemaValidationError` ), and add schemaless binary round-trips via `to_avro_bytes()` and `from_avro_bytes()`
+
+- Issue [#63](https://github.com/abhirajadhikary06/mini-marmaray/issues/63)
+    
+    Problem: Connector modules mostly defined client protocols (great for fakes/tests), leaving it unclear what was protocol-only and lacking optional real-client adapters.
+    
+    Fix: Planned the phased rollout so protocol contracts stay stable while connectors are added, followed by optionsl `pyproject.toml` extras (`kafka` , `hive` , `cassandra` ), lazy-imported adapter classes with clear `ImportError` messages, mocked SDK unit tests and README matric updates
