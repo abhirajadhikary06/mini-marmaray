@@ -248,3 +248,9 @@
     Problem: Resuing a fixed `.staging_<name>` folder risked leaking leftover files from crashed runs. Worse `overwrite` deleted the old output before moving the new files in, risking total data loss if promotion failed
     
     Fix: Created a clean, unique UUID-suffixed staging folder in `prepare()` . On `overwrite` the old output moves to a temporary backup and is restored if promotion fails, only deleting the backup after success. Added tests for stale staging and promotion failure
+
+- Issue [#56](https://github.com/abhirajadhikary06/mini-marmaray/issues/56)
+    
+    Problem: `KafkaSource` didn’t inherit from `ISource` and returned raw dicts instead of `AvroPayload` . `KafkaMessage` lacked a `partition` field, so multi-partition offsets collided
+    
+    Fix: Inherited `KafkaSource` from `ISource` , returned `AvroPayload` objects with `topic` , `partition` and `offset` metadata, added `partition: int = 0` to `KafkaMessage` and tracked per-partition offsets in `last_offsets`
