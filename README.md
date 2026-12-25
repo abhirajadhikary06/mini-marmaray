@@ -5,8 +5,8 @@
 <h1 align="center">mini-marmaray</h1>
 
 <p align="center">
-  A Python data ingestion and processing framework inspired by Uber Marmaray, with
-  single-process pipelines and a separate PySpark data plane.
+  A Python data ingestion and dispersal framework inspired by Uber's Marmaray.<br>
+  Single-process pipelines for simple jobs, and a separate PySpark data plane for distributed ones.
 </p>
 
 <p align="center">
@@ -19,69 +19,31 @@
   <a href="LICENSE">
     <img src="https://img.shields.io/github/license/abhirajadhikary06/mini-marmaray" alt="Apache 2.0 license">
   </a>
-  <a href="https://github.com/abhirajadhikary06/mini-marmaray">
-    <img src="https://img.shields.io/github/stars/abhirajadhikary06/mini-marmaray?style=flat" alt="GitHub stars">
-  </a>
 </p>
-
-## Architecture
 
 <p align="center">
-  <img
-    src="assets/mini-marmaray-architecture(single-processor).png"
-    alt="mini-marmaray single-processor architecture: sources flow through planning, processing, valid and error sinks, with retry and checkpoint handling"
-    width="100%"
-  >
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#connectors">Connectors</a> ·
+  <a href="#distributed-data-plane">Distributed</a> ·
+  <a href="#development">Development</a>
 </p>
 
-## Requirements
+## Features
 
-- Minimum Python version: **3.12**, as declared in `pyproject.toml`.
-- CI-tested Python versions: **3.12 and 3.13**. Newer versions are not yet in the CI matrix.
-- Java 17 and a working Spark runtime are needed for PySpark features and Spark integration tests.
+- **Source-to-sink pipelines** with validation, transformation and error quarantine.
+- **Reliability tools:** retry policies, failure handling, idempotency helpers, checkpoints, and a prepare/commit/abort sink interface.
+- **Many connectors:** files, PostgreSQL, DuckDB, S3/MinIO, HTTP, Kafka, Cassandra, HDFS, Hive and Hudi.
+- **Spark data plane:** columnar and lakehouse I/O, Kafka streaming, bulk loads, dead-letter routing, partition checkpoints and metrics export.
 
-## Installation
+## Quick start
 
-Clone the repository and install its dependencies with [uv](https://docs.astral.sh/uv/):
+You need Python 3.12 or newer and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 git clone https://github.com/abhirajadhikary06/mini-marmaray.git
 cd mini-marmaray
 uv sync --dev
-```
-
-Alternatively, install the package and its runtime dependencies into an active virtual
-environment:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate  # Windows PowerShell: .venv\Scripts\Activate.ps1
-python -m pip install -e .
-```
-
-For AWS S3 or MinIO support, install the optional dependencies:
-
-```bash
-uv sync --extra s3
-# or, in an active virtual environment:
-python -m pip install -e ".[s3]"
-```
-
-To run the S3 round-trip smoke test against local MinIO:
-
-```bash
-docker compose -f docker-compose.minio.yml up -d --wait
-uv run --extra s3 python scripts/smoke_minio.py
-docker compose -f docker-compose.minio.yml down
-```
-
-## Run a source-to-sink example
-
-The [Phase 1–7 pipeline example](examples/phase_1_7_pipeline_example.py) reads JSONL records
-from a local file, routes invalid records to a quarantine file, writes valid records to another
-file, and saves a checkpoint.
-
-```bash
 uv run python examples/phase_1_7_pipeline_example.py
 ```
 
@@ -91,48 +53,148 @@ Expected output:
 Run example-001: read=3, valid=2, errors=1, checkpoint=3
 ```
 
-## Connector support
+The example reads three JSONL records, quarantines the one with a negative amount, adds a `currency` field to the other two, and saves a checkpoint.
 
-Service connector source/sink logic is built against client protocols, so it can be tested with
-fakes or used with a custom client. The adapters below implement those protocols using optional
-client libraries or an application-configured runtime:
+The core of it looks like this:
 
-| Connector | Production adapter | Install/runtime requirement |
-| --- | --- | --- |
-| Local file | Built in | None |
-| Kafka (single-process) | `KafkaPythonConsumerAdapter` / `create_kafka_consumer()` and `KafkaPythonProducerAdapter` / `create_kafka_producer()` | `mini-marmaray[kafka]`; configure broker and security options; consumer auto-commit is off by default, so commit after downstream success |
-| Cassandra (single-process) | `CassandraDriverAdapter` / `create_cassandra_client()` | `mini-marmaray[cassandra]`; configure contact points and credentials |
-| HDFS | `WebHDFSAdapter` / `create_webhdfs_client()` for WebHDFS/HttpFS | `mini-marmaray[hdfs]`; Kerberos users can wrap an `hdfs` Kerberos client |
-| Hive | `PyHiveClientAdapter` / `create_pyhive_client()` for HiveServer2 | `mini-marmaray[hive]`; pass PyHive authentication options |
-| Hudi (single-process) | `SparkHudiClientAdapter` using a configured `SparkSession` | PySpark is installed with the package; a compatible Hudi Spark bundle must be on Spark's classpath; reads materialize results in memory |
-| S3 / MinIO | Boto3-backed source and sink | `mini-marmaray[s3]`; configure AWS credentials or an S3-compatible service |
-| PostgreSQL | Psycopg-backed source and sink | `mini-marmaray[postgres]` |
-| DuckDB | DuckDB-backed source and sink | `mini-marmaray[duckdb]` |
-| HTTP/REST | HTTPX-backed source | `mini-marmaray[http]` |
+```python
+from mini_marmaray.common.connectors.file_connector import FileSink, FileSource
+from mini_marmaray.common.data.avro_payload import AvroPayload
+from mini_marmaray.common.job.pipeline_runner import PipelineRunner
+from mini_marmaray.common.metadata import CheckpointManager, FileMetadataManager
+from mini_marmaray.common.reliability import FailureHandler, RetryPolicy
 
-Install any combination of Python service clients with `uv sync --extra <name>` (or
-`python -m pip install -e ".[<name>]"`). For example:
+metadata = FileMetadataManager("meta.json")
 
-```bash
-uv sync --extra kafka --extra cassandra --extra hdfs --extra hive
+runner = PipelineRunner(
+    source=FileSource("events.jsonl", file_format="jsonl"),
+    sink=FileSink("valid.jsonl", file_format="jsonl"),
+    error_sink=FileSink("quarantine.jsonl", file_format="jsonl"),
+    checkpoint_manager=CheckpointManager(metadata),
+    failure_handler=FailureHandler(metadata),
+    is_valid=lambda p: p.data.get("amount", 0) > 0,
+    transform=lambda p: AvroPayload(data={**p.data, "currency": "INR"}),
+    retry_policy=RetryPolicy(max_attempts=2, initial_delay_seconds=0.0),
+)
+
+result = runner.run(run_id="example-001")
 ```
 
-`uv sync --extra all` installs all pip-installable adapters. Hudi's Spark bundle is not a Python
-package; add a bundle compatible with the Spark/Hudi versions to the Spark runtime separately.
-Adapters can also wrap clients configured by the application, which is useful for custom TLS,
-Kerberos, or cloud authentication.
+There is also a DuckDB example:
 
-The optional Hive adapter uses PyHive, whose upstream project currently labels itself unsupported.
-Review that dependency's maintenance status before adopting it in production; applications can use
-another HiveServer2 DB-API client by implementing `HiveClientProtocol`.
+```bash
+uv run --extra duckdb python examples/duckdb_pipeline_example.py
+```
 
-The separate distributed package uses Spark DataFrame APIs for Parquet/Avro files, HDFS,
-Structured Streaming Kafka, Hive and Cassandra bulk writes, and Delta/Iceberg/Hudi tables.
-These integrations require a compatible Spark runtime and the corresponding connector packages,
-catalogs, and service configuration; those external services and Spark extensions are not bundled
-or started by mini-marmaray.
+## How it works
 
-## Tested Spark Mode
+<p align="center">
+  <img src="assets/mini-marmaray-architecture(single-processor).png" alt="Sources flow through planning, processing, valid and error sinks, with retry and checkpoint handling" width="100%">
+</p>
 
-The Spark tests use local modes such as `local[*]` and `local[1]`. A Python version support
-matrix is not configured in CI yet.
+`PipelineRunner` runs these stages in order:
+
+| Stage | What happens |
+| --- | --- |
+| Plan | Computes work units, if a calculator is configured |
+| Read | Reads all records from the source, with retries |
+| Fork and process | Splits valid from invalid records and transforms the valid ones |
+| Write and commit | Writes errors to the error sink, then valid records to the main sink, with retries |
+| Checkpoint | Saves the offset after the writes succeed |
+
+### Behaviour to know before production use
+
+- The runner loads each run's records into memory.
+- The saved offset is `next_offset` if you pass it to `run()`, otherwise the number of records read. The runner does not pass it back to the source, so resuming from a position is up to your source or application.
+- Error records are written before the main write and are not covered by its retry or abort. A failed and repeated run can quarantine the same records again.
+- Atomicity depends on the sink. Do not assume exactly-once delivery.
+
+## Connectors
+
+| Connector | Extra | Notes |
+| --- | --- | --- |
+| Local file | none | Built in |
+| PostgreSQL | `postgres` | Source and sink (Psycopg) |
+| DuckDB | `duckdb` | Source and sink |
+| S3 / MinIO | `s3` | Source and sink (Boto3); configure credentials |
+| HTTP/REST | `http` | Source only (HTTPX) |
+| Kafka | `kafka` | Consumer and producer adapters; auto-commit is off by default, so commit after downstream success |
+| Cassandra | `cassandra` | Configure contact points and credentials |
+| HDFS | `hdfs` | WebHDFS/HttpFS; Kerberos users can wrap an `hdfs` Kerberos client |
+| Hive | `hive` | HiveServer2 via PyHive (see note below) |
+| Hudi | none | Needs a compatible Hudi Spark bundle on Spark's classpath; reads are materialized in memory |
+
+Install only what you need:
+
+```bash
+uv sync --extra kafka --extra postgres   # selected extras
+uv sync --extra all                      # every pip-installable adapter
+```
+
+Or with pip, inside a virtual environment:
+
+```bash
+python -m pip install -e ".[kafka,postgres]"
+```
+
+Service connectors are written against client protocols, so you can test them with fakes or pass in your own client (for custom TLS, Kerberos or cloud authentication).
+
+> **Note:** PyHive's upstream project labels itself unsupported. Review this before using it in production, or implement `HiveClientProtocol` with another HiveServer2 client.
+
+## Distributed data plane
+
+`mini_marmaray.common.distributed` works on Spark DataFrames and is separate from `PipelineRunner`.
+
+| Area | Module |
+| --- | --- |
+| Source, transform and sink contracts | `contract` |
+| Parquet/Avro files and HDFS | `storage` |
+| Delta, Iceberg and Hudi tables | `lakehouse` |
+| Structured Streaming with Kafka | `kafka_streaming` |
+| Hive and Cassandra bulk writes | `bulk_loaders` |
+| DataFrame transforms | `transforms` |
+| Dead-letter routing | `dlq` |
+| Checkpoints and versioned state | `state` |
+| Prometheus and OpenTelemetry payloads | `observability` |
+| Spark tuning and key salting | `tuning` |
+
+You need Java 17 and a working Spark runtime. Connector JARs, catalogs and external services are not bundled or started for you.
+
+## Local service tests
+
+These smoke tests need Docker.
+
+MinIO:
+
+```bash
+docker compose -f docker-compose.minio.yml up -d --wait
+uv run --extra s3 python scripts/smoke_minio.py
+docker compose -f docker-compose.minio.yml down
+```
+
+PostgreSQL:
+
+```bash
+docker compose -f docker-compose.postgres.yml up -d --wait
+uv run --extra postgres python scripts/smoke_postgres.py
+docker compose -f docker-compose.postgres.yml down
+```
+
+## Development
+
+CI runs these checks on Python 3.12 and 3.13 with Java 17:
+
+```bash
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy mini_marmaray
+uv run pytest
+```
+
+Spark tests run in local mode. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for the project plan.
+
+## License
+
+Released under the [Apache 2.0 License](LICENSE).
+
+This is an independent project inspired by Marmaray and is not affiliated with Uber.
