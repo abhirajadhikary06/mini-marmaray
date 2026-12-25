@@ -48,10 +48,8 @@ class FileSource(ISource):
 
         if self._format == "jsonl":
             with self._path.open("r", encoding="utf-8") as handle:
-                for idx, line in enumerate(handle):
-                    stripped = line.strip()
-                    if not stripped:
-                        continue
+                non_empty_lines = (stripped for line in handle if (stripped := line.strip()))
+                for idx, stripped in enumerate(non_empty_lines):
                     if idx < self._offset:
                         continue
                     if end is not None and idx >= end:

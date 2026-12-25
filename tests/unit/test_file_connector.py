@@ -47,3 +47,19 @@ def test_file_connector_supports_avro_payload_contract(tmp_path: Path) -> None:
 def test_file_source_missing_file_raises(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
         FileSource(tmp_path / "missing.jsonl").read()
+
+def test_file_source_jsonl_offset_and_limit_ignore_blank_lines(tmp_path: Path) -> None:
+    path = tmp_path / "with_blanks.jsonl"
+    path.write_text(
+        "\n"
+        '{"id": 1}\n'
+        "   \n"
+        '{"id": 2}\n'
+        "\n"
+        '{"id": 3}\n'
+        '{"id": 4}\n',
+        encoding="utf-8",
+    )
+
+    records = FileSource(path, file_format="jsonl", offset=1, limit=2).read()
+    assert records == [{"id": 2}, {"id": 3}]
