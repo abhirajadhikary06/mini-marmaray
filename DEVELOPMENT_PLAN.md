@@ -278,3 +278,9 @@
     Problem: `JobManager` and `IWorkUnitCalculator` existed without a single runner wiring the Phases 1 to 7 components together
     
     Fix: Added `PipelineRunner` on top of `JobDag/JobManager` to connect work-unit planning, `ISource` , `ForkOperator` and record processors, `ISink` / `CommitableSink` , retires,  `FailureHandler` , and checkpointing. Included a runnable example and unit test
+
+- Issue [#61](https://github.com/abhirajadhikary06/mini-marmaray/issues/61)
+    
+    Problem: `FileSource(read(), get_data())` , `FileSink.write()` , and `ForkOperator.fork_records()` were loading entire dataset into Python lists in memory. On large files that quickly causes high memory pressure or out of memory crashes
+    
+    Fix: Added lazy generator/iterator and bounded-batch APIs (`iter_records()` , `iter_data()` , `iter_chunks()` on `FileSource` ; streaming writes in `FileSink.write()` ; `iter_fork_records()` and `fork_chunks()` on `ForkOperator` ) while keeping the old list-returning methods working as wrappers around them
