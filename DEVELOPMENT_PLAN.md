@@ -284,3 +284,9 @@
     Problem: `FileSource(read(), get_data())` , `FileSink.write()` , and `ForkOperator.fork_records()` were loading entire dataset into Python lists in memory. On large files that quickly causes high memory pressure or out of memory crashes
     
     Fix: Added lazy generator/iterator and bounded-batch APIs (`iter_records()` , `iter_data()` , `iter_chunks()` on `FileSource` ; streaming writes in `FileSink.write()` ; `iter_fork_records()` and `fork_chunks()` on `ForkOperator` ) while keeping the old list-returning methods working as wrappers around them
+
+- Issue [#62](https://github.com/abhirajadhikary06/mini-marmaray/issues/62)
+    
+    Problem: `AvroPayload` held a `schema` dict and mentioned `fastavro` in docs, but didn’t actually validate records against the schema or serialize/deserialize real Avro wire bytes
+    
+    Fix: Rewired `AvroPayload` to compile schemas with `fastavro.schema.parse_schema` , validate records in `validate_schema()` (raising `AvroSchemaValidationError` ), and add schemaless binary round-trips via `to_avro_bytes()` and `from_avro_bytes()`
