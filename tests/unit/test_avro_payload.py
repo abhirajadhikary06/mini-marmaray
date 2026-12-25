@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from mini_marmaray.common.data.avro_payload import AvroPayload
+from mini_marmaray.common.data.avro_payload import AvroPayload, AvroSchemaValidationError
 
 SAMPLE_SCHEMA = {
     "type": "record",
@@ -60,3 +60,35 @@ def test_avro_payload_invalid_types_raise() -> None:
 
     with pytest.raises(TypeError, match="metadata must be a dict"):
         AvroPayload(data={"id": 1}, metadata=["bad"])  # type: ignore[arg-type]
+
+
+def test_avro_payload_fastavro_validation_and_roundtrip() -> None:
+    payload = AvroPayload(
+        data={"id": 1, "name": "Abhiraj"},
+        schema=SAMPLE_SCHEMA,
+        metadata={"topic": "users"},
+    )
+    payload.validate_schema()
+
+    encoded = payload.to_avro_bytes()
+    decoded = AvroPayload.from_avro_bytes(encoded, SAMPLE_SCHEMA, metadata={"topic": "users"})
+
+    assert decoded.data == {"id": 1, "name": "Abhiraj"}
+    assert decoded.metadata == {"topic": "users"}
+
+
+def test_avro_payload_fastavro_rejects_invalid_record() -> None:
+    bad = AvroPayload(data={"id": "not-an-int", "name": "Abhiraj"}, schema=SAMPLE_SCHEMA)
+
+    with pytest.raises(AvroSchemaValidationError):
+        bad.validate_schema()
+
+    with pytest.raises(AvroSchemaValidationError):
+        bad.to_avro_bytes()
+
+
+def test_avro_payload_to_avro_bytes_requires_schema() -> None:
+    no_schema = AvroPayload(data={"id": 1})
+
+    with pytest.raises(ValueError, match="without a schema"):
+        no_schema.to_avro_bytes()
