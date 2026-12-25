@@ -260,3 +260,9 @@
     Problem: Operations ran before saving the idempotency key, so a crash right after a successful write could trigger a duplicate on restart. Malformed saved key metadata also silently returned `[]` 
     
     Fix: Saved the key as **in-flight** before running the operation, cleared it only if the operation itself failed, and raised `IdempotencyStateError` if a key is stuck in-flight or if saved metadata isn’t a `list[str]`
+
+- Issue [#58](https://github.com/abhirajadhikary06/mini-marmaray/issues/58)
+    
+    Problem: Table/database/keyspace/column identifiers and raw `where` filters were interpolated directly into query strings
+    
+    Fix: Added strict identifier validation (`^[A-Za-z_][A-Za-z0-9_]*$` ), rejected SQL comment/terminator token (`;`, `--`, `/*` ) in `where` clause, and added bound `where_params` support to `CassandraSource`
