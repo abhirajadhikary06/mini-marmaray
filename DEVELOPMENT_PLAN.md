@@ -266,3 +266,9 @@
     Problem: Table/database/keyspace/column identifiers and raw `where` filters were interpolated directly into query strings
     
     Fix: Added strict identifier validation (`^[A-Za-z_][A-Za-z0-9_]*$` ), rejected SQL comment/terminator token (`;`, `--`, `/*` ) in `where` clause, and added bound `where_params` support to `CassandraSource`
+
+- Issue [#59](https://github.com/abhirajadhikary06/mini-marmaray/issues/59)
+
+    Problem: `cleanup()` ran before persisting the `FailureRecord`. If cleanup failed the original root-cause error was lost.
+    
+    Fix: Persisted the original `FailureRecord` first, then ran `cleanup()` inside a `try/except` . If cleanup also fails, its error details are saved under `metadata["cleanup_error"]` so both errors are kept
