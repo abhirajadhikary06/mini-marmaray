@@ -5,7 +5,8 @@ import json
 import pytest
 
 from mini_marmaray.common.connectors import KafkaMessage, KafkaSink, KafkaSource
-
+from mini_marmaray.common.data.avro_payload import AvroPayload
+from mini_marmaray.common.sources.source import ISource
 
 class FakeKafkaConsumer:
     def __init__(self, messages: list[KafkaMessage]) -> None:
@@ -30,17 +31,24 @@ class FakeKafkaProducer:
 def test_kafka_source_reads_from_min_offset_and_tracks_last_offset() -> None:
     consumer = FakeKafkaConsumer(
         [
-            KafkaMessage(value=b'{"id": 1}', offset=0, topic="events"),
-            KafkaMessage(value=b'{"id": 2}', offset=1, topic="events"),
-            KafkaMessage(value=b'{"id": 3}', offset=2, topic="events"),
+            KafkaMessage(value=b'{"id": 1}', offset=0, topic="events", partition=0),
+            KafkaMessage(value=b'{"id": 2}', offset=1, topic="events", partition=0),
+            KafkaMessage(value=b'{"id": 3}', offset=2, topic="events", partition=1),
         ]
     )
     source = KafkaSource(consumer=consumer, topic="events", max_records=10, min_offset=1)
 
-    records = source.get_data()
+    assert isinstance(source, ISource)
+    payloads = source.get_data()
 
-    assert records == [{"id": 2}, {"id": 3}]
+    assert all(isinstance(item, AvroPayload) for item in payloads)
+    assert [item.data for item in payloads] == [{"id": 2}, {"id": 3}]
+    assert [item.metadata for item in payloads] == [
+        {"topic": "events", "partition": 0, "offset": 1},
+        {"topic": "events", "partition": 1, "offset": 2},
+    ]
     assert source.last_offset == 2
+    assert source.last_offsets == {("events", 0): 1, ("events", 1): 2}
 
 
 def test_kafka_source_rejects_non_object_json() -> None:

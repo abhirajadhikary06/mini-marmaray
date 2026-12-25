@@ -9,15 +9,17 @@ from typing import Any, Protocol
 
 from mini_marmaray.common.data.avro_payload import AvroPayload
 from mini_marmaray.common.sinks.sink import ISink
+from mini_marmaray.common.sources.source import ISource
 
 
 @dataclass(frozen=True)
 class KafkaMessage:
-    """A Kafka message containing a serialized record."""
+    """A Kafka message containing a serialized record and partition metadata."""
 
     value: bytes
     offset: int
     topic: str
+    partition: int = 0
 
 
 class KafkaConsumerProtocol(Protocol):
@@ -34,8 +36,8 @@ class KafkaProducerProtocol(Protocol):
     def flush(self) -> None: ...
 
 
-class KafkaSource:
-    """Reads JSON object records from a Kafka consumer."""
+class KafkaSource(ISource):
+    """Reads JSON object records from a Kafka consumer as ``AvroPayload`` items."""
 
     def __init__(
         self,
@@ -49,10 +51,11 @@ class KafkaSource:
         self._max_records = max_records
         self._min_offset = min_offset
         self.last_offset: int | None = None
+        self.last_offsets: dict[tuple[str, int], int] = {}
 
-    def get_data(self) -> list[dict[str, Any]]:
-        """Read up to ``max_records`` JSON objects at or beyond ``min_offset``."""
-        records: list[dict[str, Any]] = []
+    def get_data(self) -> list[AvroPayload]:
+        """Read up to ``max_records`` payloads at or beyond ``min_offset``."""
+        payloads: list[AvroPayload] = []
         for message in self._consumer.poll_messages(self._max_records):
             if message.topic != self._topic or message.offset < self._min_offset:
                 continue
@@ -61,10 +64,20 @@ class KafkaSource:
             if not isinstance(record, dict):
                 raise ValueError("Expected JSON object payload")
 
-            records.append(record)
+            payloads.append(
+                AvroPayload(
+                    data=record,
+                    metadata={
+                        "topic": message.topic,
+                        "partition": message.partition,
+                        "offset": message.offset,
+                    },
+                )
+            )
             self.last_offset = message.offset
+            self.last_offsets[(message.topic, message.partition)] = message.offset
 
-        return records
+        return payloads
 
 
 class KafkaSink(ISink):
