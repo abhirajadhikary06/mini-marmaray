@@ -272,3 +272,9 @@
     Problem: `cleanup()` ran before persisting the `FailureRecord`. If cleanup failed the original root-cause error was lost.
     
     Fix: Persisted the original `FailureRecord` first, then ran `cleanup()` inside a `try/except` . If cleanup also fails, its error details are saved under `metadata["cleanup_error"]` so both errors are kept
+
+- Issue [#60](https://github.com/abhirajadhikary06/mini-marmaray/issues/60)
+    
+    Problem: `JobManager` and `IWorkUnitCalculator` existed without a single runner wiring the Phases 1 to 7 components together
+    
+    Fix: Added `PipelineRunner` on top of `JobDag/JobManager` to connect work-unit planning, `ISource` , `ForkOperator` and record processors, `ISink` / `CommitableSink` , retires,  `FailureHandler` , and checkpointing. Included a runnable example and unit test
