@@ -84,3 +84,15 @@ def test_hive_source_validates_limit() -> None:
     client = FakeHiveClient()
     with pytest.raises(ValueError, match="limit must be non-negative"):
         HiveSource(client=client, table="events", limit=-1)
+
+
+def test_hive_rejects_unsafe_identifiers_and_where() -> None:
+    client = FakeHiveClient()
+    with pytest.raises(ValueError, match="Invalid table"):
+        HiveSource(client=client, table="events; DROP TABLE users")
+    with pytest.raises(ValueError, match="Invalid column"):
+        HiveSource(client=client, table="events", columns=["id", "name; --"])
+    with pytest.raises(ValueError, match="statement terminators"):
+        HiveSource(client=client, table="events", where="id = 1; DROP TABLE events")
+    with pytest.raises(ValueError, match="Invalid partition key"):
+        HiveSink(client=client, table="events", partition={"dt; DROP": "2026-12-23"})

@@ -2,12 +2,25 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Sequence
 from typing import Any, Protocol
 
 from mini_marmaray.common.data.avro_payload import AvroPayload
 from mini_marmaray.common.sinks.sink import ISink
 from mini_marmaray.common.sources.source import ISource
+
+_IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def _validate_identifier(name: str, label: str = "identifier") -> str:
+    """Validate that ``name`` is a safe unquoted HiveQL identifier."""
+    if not isinstance(name, str) or not _IDENTIFIER_RE.match(name):
+        raise ValueError(
+            f"Invalid {label} {name!r}: must start with a letter or underscore "
+            "and contain only alphanumeric characters and underscores"
+        )
+    return name
 
 
 class HiveClientProtocol(Protocol):
@@ -39,9 +52,13 @@ class HiveSource(ISource):
         if limit is not None and limit < 0:
             raise ValueError("limit must be non-negative")
         self._client = client
-        self._database = database
-        self._table = table
-        self._columns = list(columns) if columns else None
+        self._database = _validate_identifier(database, "database")
+        self._table = _validate_identifier(table, "table")
+        self._columns = (
+            [_validate_identifier(col, "column") for col in columns] if columns else None
+        )
+        if where is not None and (";" in where or "--" in where or "/*" in where):
+            raise ValueError("where clause must not contain statement terminators or SQL comments")
         self._where = where
         self._limit = limit
 
@@ -90,17 +107,21 @@ class HiveSink(ISink):
         if not table.strip():
             raise ValueError("table must be non-empty")
         self._client = client
-        self._database = database
-        self._table = table
+        self._database = _validate_identifier(database, "database")
+        self._table = _validate_identifier(table, "table")
         self._overwrite = overwrite
-        self._partition = dict(partition) if partition else None
+        self._partition = (
+            {_validate_identifier(k, "partition key"): v for k, v in partition.items()}
+            if partition
+            else None
+        )
 
     def build_insert_statement(self, data: list[dict[str, Any]]) -> str:
         """Build a HiveQL INSERT statement for a non-empty batch of records."""
         if not data:
             raise ValueError("Cannot build INSERT statement for empty data")
 
-        columns = list(data[0].keys())
+        columns = [_validate_identifier(col, "column") for col in data[0].keys()]
         verb = "INSERT OVERWRITE" if self._overwrite else "INSERT INTO"
         target = f"{verb} TABLE {self._database}.{self._table}"
 
@@ -123,3 +144,4 @@ class HiveSink(ISink):
             return
         statement = self.build_insert_statement(records)
         self._client.execute_statement(statement)
+        
