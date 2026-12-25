@@ -9,20 +9,25 @@ single-process pipeline building blocks and a separate PySpark-based distributed
 
 ## Requirements
 
-- Python 3.12 or newer (as declared in `pyproject.toml`).
+- Python **3.12 or newer**, as declared in `pyproject.toml`. The code uses Python 3.12 syntax.
 - Java and a working Spark runtime are needed for PySpark features and Spark integration tests.
 
-## Install
+## Installation
 
-With [uv](https://docs.astral.sh/uv/):
+Clone the repository and install its dependencies with [uv](https://docs.astral.sh/uv/):
 
 ```bash
+git clone https://github.com/abhirajadhikary06/mini-marmaray.git
+cd mini-marmaray
 uv sync --dev
 ```
 
-Or install the package and its runtime dependencies into an active virtual environment:
+Alternatively, install the package and its runtime dependencies into an active virtual
+environment:
 
 ```bash
+python -m venv .venv
+source .venv/bin/activate  # Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install -e .
 ```
 
@@ -63,24 +68,7 @@ These integrations require a compatible Spark runtime and the corresponding conn
 catalogs, and service configuration; those external services and Spark extensions are not bundled
 or started by mini-marmaray.
 
-## Supported Python Versions
+## Tested Spark Mode
 
-* Python **3.12+** (uses PEP 695 generic type syntax such as `class ForkError[T]`, `def run_once[T]`, and `enum.StrEnum`).
-* Tested with PySpark in `local[*]` / `local[1]` modes.
-
-## Installation
-
-Clone the repository and install dependencies in a virtual environment (using `uv` or `pip`):
-
-```bash
-git clone [https://github.com/abhirajadhikary06/mini-marmaray.git](https://github.com/abhirajadhikary06/mini-marmaray.git)
-cd mini-marmaray
-
-# Using uv
-uv venv
-uv pip install -e ".[dev]"
-
-# Or using pip
-python -m venv .venv
-source .venv/bin/activate   # Windows PowerShell: .venv\Scripts\Activate.ps1
-pip install -e ".[dev]"
+The Spark tests use local modes such as `local[*]` and `local[1]`. A Python version support
+matrix is not configured in CI yet.
