@@ -144,4 +144,3 @@ class HiveSink(ISink):
             return
         statement = self.build_insert_statement(records)
         self._client.execute_statement(statement)
-        

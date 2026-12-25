@@ -103,4 +103,6 @@ class AvroPayload:
         parsed = _compile_schema(schema)
         buf = io.BytesIO(payload)
         record = fastavro.schemaless_reader(buf, parsed)
+        if not isinstance(record, dict):
+            raise ValueError("Expected Avro schema to decode to a record object")
         return cls(data=dict(record), schema=schema, metadata=dict(metadata or {}))

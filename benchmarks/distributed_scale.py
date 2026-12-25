@@ -156,10 +156,7 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, default=Path("artifacts/benchmarks"))
     args = parser.parse_args()
 
-    reports = [
-        run_benchmark(BenchmarkRunConfig(tier=tier, mode=args.mode))
-        for tier in args.tiers
-    ]
+    reports = [run_benchmark(BenchmarkRunConfig(tier=tier, mode=args.mode)) for tier in args.tiers]
     md_path = write_reports(reports, args.output_dir)
     print(f"Wrote benchmark summary to {md_path}")
 

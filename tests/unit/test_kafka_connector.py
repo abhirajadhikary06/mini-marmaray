@@ -8,6 +8,7 @@ from mini_marmaray.common.connectors import KafkaMessage, KafkaSink, KafkaSource
 from mini_marmaray.common.data.avro_payload import AvroPayload
 from mini_marmaray.common.sources.source import ISource
 
+
 class FakeKafkaConsumer:
     def __init__(self, messages: list[KafkaMessage]) -> None:
         self._messages = messages

@@ -137,11 +137,7 @@ def run_spark_benchmark(config: SparkBenchmarkConfig) -> SparkBenchmarkReport:
                 .withColumn("payload", f.concat(f.lit("row-"), f.col("id").cast("string")))
                 .drop(salter.salt_column)
             )
-            (
-                df.write.mode("overwrite")
-                .option("compression", "zstd")
-                .parquet(str(out_dir))
-            )
+            (df.write.mode("overwrite").option("compression", "zstd").parquet(str(out_dir)))
             stage.rows_processed = config.rows
             stage.bytes_written = _dir_size_bytes(out_dir)
     finally:

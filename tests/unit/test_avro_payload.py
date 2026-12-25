@@ -87,6 +87,11 @@ def test_avro_payload_fastavro_rejects_invalid_record() -> None:
         bad.to_avro_bytes()
 
 
+def test_avro_payload_from_avro_bytes_rejects_non_record_schema() -> None:
+    with pytest.raises(ValueError, match="decode to a record object"):
+        AvroPayload.from_avro_bytes(b"\x02", {"type": "int"})
+
+
 def test_avro_payload_to_avro_bytes_requires_schema() -> None:
     no_schema = AvroPayload(data={"id": 1})
 

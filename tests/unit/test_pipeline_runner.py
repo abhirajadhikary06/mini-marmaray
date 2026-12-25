@@ -16,9 +16,7 @@ def test_pipeline_runner_end_to_end(tmp_path: Path) -> None:
     meta_file = tmp_path / "meta.json"
 
     source_file.write_text(
-        '{"id": 1, "amount": 100}\n'
-        '{"id": 2, "amount": -5}\n'
-        '{"id": 3, "amount": 250}\n',
+        '{"id": 1, "amount": 100}\n{"id": 2, "amount": -5}\n{"id": 3, "amount": 250}\n',
         encoding="utf-8",
     )
 

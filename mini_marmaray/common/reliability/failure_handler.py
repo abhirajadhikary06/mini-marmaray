@@ -83,4 +83,3 @@ class FailureHandler:
                 self._metadata.save_metadata()
 
         return record
-    

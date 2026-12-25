@@ -121,4 +121,3 @@ class ParquetDataFrameSink(CommitableSink):
         if self._staging_dir.exists():
             shutil.rmtree(self._staging_dir)
         self._prepared = False
-        

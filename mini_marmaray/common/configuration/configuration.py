@@ -34,8 +34,7 @@ def is_sensitive_key(key: str) -> bool:
 def redact_mapping(values: dict[str, Any]) -> dict[str, Any]:
     """Return a shallow copy of ``values`` with sensitive entries masked."""
     return {
-        key: (REDACTED_VALUE if is_sensitive_key(key) else value)
-        for key, value in values.items()
+        key: (REDACTED_VALUE if is_sensitive_key(key) else value) for key, value in values.items()
     }
 
 

@@ -21,9 +21,7 @@ def main() -> None:
         meta_file = root / "meta.json"
 
         source_file.write_text(
-            '{"id": 1, "amount": 50}\n'
-            '{"id": 2, "amount": -10}\n'
-            '{"id": 3, "amount": 120}\n',
+            '{"id": 1, "amount": 50}\n{"id": 2, "amount": -10}\n{"id": 3, "amount": 120}\n',
             encoding="utf-8",
         )
 

@@ -62,10 +62,11 @@ def test_fork_dataframe(spark: SparkSession) -> None:
     assert error_df.count() == 1
     assert error_df.collect()[0]["_fork_error"] == "non_positive"
 
+
 def test_fork_dataframe_routes_null_validation_to_errors(spark) -> None:
     rows = [
-        (1, 100),   # valid (True)
-        (2, -10),   # invalid (False)
+        (1, 100),  # valid (True)
+        (2, -10),  # invalid (False)
         (3, None),  # unknown (NULL) -> must go to error_df
     ]
     df = spark.createDataFrame(rows, ["id", "amount"])
@@ -81,6 +82,7 @@ def test_fork_dataframe_routes_null_validation_to_errors(spark) -> None:
     assert sorted(error_ids) == [2, 3]
     assert len(valid_ids) + len(error_ids) == len(rows)
     assert all(row["_fork_error"] == "Failed validation condition" for row in error_rows)
+
 
 def test_fork_operator_iter_and_chunks() -> None:
     operator = ForkOperator()

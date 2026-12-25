@@ -96,4 +96,3 @@ class ForkOperator:
         valid_df = df.filter(safe_condition)
         error_df = df.filter(~safe_condition).withColumn(error_col, F.lit(error_reason))
         return valid_df, error_df
-    

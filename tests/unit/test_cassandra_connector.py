@@ -105,9 +105,7 @@ def test_cassandra_source_supports_bound_where_params() -> None:
         where_params=(1,),
     )
     assert source.read() == expected
-    assert client.executed == [
-        ("SELECT id, event FROM analytics.events WHERE id = %s", (1,))
-    ]
+    assert client.executed == [("SELECT id, event FROM analytics.events WHERE id = %s", (1,))]
 
 
 def test_cassandra_rejects_unsafe_identifiers_and_where() -> None:

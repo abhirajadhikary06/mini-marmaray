@@ -135,9 +135,7 @@ class PipelineRunner:
             run_with_retry(do_write, self._retry_policy)
 
         def checkpoint_stage() -> None:
-            offset_to_save = (
-                next_offset if next_offset is not None else result.records_read
-            )
+            offset_to_save = next_offset if next_offset is not None else result.records_read
             self._checkpoints.save_checkpoint(run_id=run_id, last_offset=offset_to_save)
             result.committed_offset = offset_to_save
 

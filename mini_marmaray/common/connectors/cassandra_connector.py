@@ -129,4 +129,3 @@ class CassandraSink(ISink):
         for record in records:
             params = tuple(record.get(col) for col in columns)
             self._client.execute(query, params)
-            

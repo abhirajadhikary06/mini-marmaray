@@ -128,8 +128,7 @@ def main() -> None:
     args = parser.parse_args()
 
     reports = [
-        project_spark_tier(tier, assumed_mb_per_sec=args.assumed_mb_per_sec)
-        for tier in args.tiers
+        project_spark_tier(tier, assumed_mb_per_sec=args.assumed_mb_per_sec) for tier in args.tiers
     ]
     md_path = write_combined_spark_report(reports, args.output_dir)
     print(f"Updated Spark report at {md_path}")

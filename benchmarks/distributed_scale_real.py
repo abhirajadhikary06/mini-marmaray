@@ -70,7 +70,9 @@ def _dir_size_bytes(path: Path) -> int:
     return sum(p.stat().st_size for p in path.rglob("*") if p.is_file())
 
 
-def _run_local_parquet_zstd(config: RealBenchmarkConfig) -> tuple[int, float, str, list[StageMetrics]]:
+def _run_local_parquet_zstd(
+    config: RealBenchmarkConfig,
+) -> tuple[int, float, str, list[StageMetrics]]:
     """Write real Parquet/ZSTD files using PyArrow when available."""
     try:
         import pyarrow as pa
@@ -94,7 +96,9 @@ def _run_local_parquet_zstd(config: RealBenchmarkConfig) -> tuple[int, float, st
             n = min(config.batch_rows, config.rows - written_rows)
             entity_ids = [i % 10_000 for i in range(written_rows, written_rows + n)]
             salts = [eid % config.salt_buckets for eid in entity_ids]
-            payloads = [f"payload-{i:012d}-{'x' * 64}" for i in range(written_rows, written_rows + n)]
+            payloads = [
+                f"payload-{i:012d}-{'x' * 64}" for i in range(written_rows, written_rows + n)
+            ]
 
             table = pa.table(
                 {
@@ -119,7 +123,9 @@ def _run_local_parquet_zstd(config: RealBenchmarkConfig) -> tuple[int, float, st
     return output_bytes, elapsed, "pyarrow.parquet(compression=zstd)", recorder.stages
 
 
-def _run_spark_parquet_zstd(config: RealBenchmarkConfig) -> tuple[int, float, str, list[StageMetrics]]:
+def _run_spark_parquet_zstd(
+    config: RealBenchmarkConfig,
+) -> tuple[int, float, str, list[StageMetrics]]:
     """Run a real SparkSession DataFrame benchmark writing Parquet/ZSTD."""
     try:
         from pyspark.sql import SparkSession
@@ -151,11 +157,7 @@ def _run_spark_parquet_zstd(config: RealBenchmarkConfig) -> tuple[int, float, st
                 .withColumn("payload", f.repeat(f.lit("x"), 64))
                 .drop("_salt")
             )
-            (
-                df.write.mode("overwrite")
-                .option("compression", "zstd")
-                .parquet(str(out_dir))
-            )
+            (df.write.mode("overwrite").option("compression", "zstd").parquet(str(out_dir)))
             stage.rows_processed = config.rows
             stage.bytes_written = _dir_size_bytes(out_dir)
     finally:

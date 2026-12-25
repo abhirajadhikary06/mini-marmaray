@@ -72,6 +72,7 @@ def test_reliability_flow_retry_idempotency_and_checkpoint(tmp_path: Path) -> No
     assert executed_again is False
     assert checkpoints.get_recovery_offset() == 100
 
+
 def test_failure_handler_persists_original_and_cleanup_error(tmp_path: Path) -> None:
     meta_path = tmp_path / "meta_cleanup_fail.json"
     meta = FileMetadataManager(meta_path)
@@ -106,4 +107,3 @@ def test_failure_handler_persists_original_and_cleanup_error(tmp_path: Path) -> 
         "error_type": "OSError",
         "message": "failed to remove staging dir",
     }
-    

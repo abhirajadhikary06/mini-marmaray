@@ -121,4 +121,3 @@ class FileSink(ISink):
             raise ValueError(f"Unsupported file format: {self._format}")
 
         temp_path.replace(self._path)
-        

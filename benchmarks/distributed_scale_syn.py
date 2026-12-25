@@ -164,11 +164,7 @@ def _run_spark_parquet_zstd(
                 .withColumn("payload", f.repeat(f.lit("x"), 64))
                 .drop("_salt")
             )
-            (
-                df.write.mode("overwrite")
-                .option("compression", "zstd")
-                .parquet(str(out_dir))
-            )
+            (df.write.mode("overwrite").option("compression", "zstd").parquet(str(out_dir)))
             stage.rows_processed = config.rows
             stage.bytes_written = _dir_size_bytes(out_dir)
     finally:
