@@ -3,6 +3,14 @@ from mini_marmaray.common.connectors.cassandra_connector import (
     CassandraSink,
     CassandraSource,
 )
+from mini_marmaray.common.connectors.duckdb_connector import (
+    DuckDBConnectionProtocol,
+    DuckDBCursorProtocol,
+    DuckDBSink,
+    DuckDBSource,
+    create_duckdb_connection,
+    normalize_db_path,
+)
 from mini_marmaray.common.connectors.file_connector import FileSink, FileSource
 from mini_marmaray.common.connectors.hdfs_connector import (
     HDFSClientProtocol,
@@ -27,11 +35,30 @@ from mini_marmaray.common.connectors.kafka_connector import (
     KafkaSink,
     KafkaSource,
 )
+from mini_marmaray.common.connectors.postgres_connector import (
+    PostgresConfig,
+    PostgresConnectionProtocol,
+    PostgresCursorProtocol,
+    PostgresSink,
+    PostgresSource,
+    create_postgres_connection,
+)
+from mini_marmaray.common.connectors.s3_connector import (
+    S3ClientProtocol,
+    S3Config,
+    S3Sink,
+    S3Source,
+    create_s3_client,
+)
 
 __all__ = [
     "CassandraClientProtocol",
     "CassandraSink",
     "CassandraSource",
+    "DuckDBConnectionProtocol",
+    "DuckDBCursorProtocol",
+    "DuckDBSink",
+    "DuckDBSource",
     "FileSink",
     "FileSource",
     "HDFSClientProtocol",
@@ -49,4 +76,17 @@ __all__ = [
     "KafkaProducerProtocol",
     "KafkaSink",
     "KafkaSource",
+    "PostgresConfig",
+    "PostgresConnectionProtocol",
+    "PostgresCursorProtocol",
+    "PostgresSink",
+    "PostgresSource",
+    "S3ClientProtocol",
+    "S3Config",
+    "S3Sink",
+    "S3Source",
+    "create_duckdb_connection",
+    "create_postgres_connection",
+    "create_s3_client",
+    "normalize_db_path",
 ]
