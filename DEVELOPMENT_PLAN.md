@@ -315,7 +315,7 @@
     
     Fix: Added `REDACTED_VALUE` , `is_sensitive_key()` , `redact_mapping()` , and `Configuration.redacted_properties()` in `mini_marmaray/common/configuration/configuration.py` so credentials show up as `***REDACTED***`
 
-- Issue 67 https://github.com/abhirajadhikary06/mini-marmaray/issues/67
+- Issue [#67](https://github.com/abhirajadhikary06/mini-marmaray/issues/67)
     
     Problem: `pyproject.toml` already configured Ruff, Mypy and Pytest but there was no Github Actions workflow enforcing them with Java/PySpark or checking package builds
     
