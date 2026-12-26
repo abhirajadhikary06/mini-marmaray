@@ -57,6 +57,11 @@ class MetricsExporterProtocol(Protocol):
     def export_partitions(self, partitions: list[PartitionMetrics]) -> Any: ...
 
 
+def _escape_prometheus_label_value(value: str) -> str:
+    """Escape special characters in a Prometheus label value."""
+    return value.replace("\\", "\\\\").replace('"', '\\"').replace("\r", "\\r").replace("\n", "\\n")
+
+
 class PrometheusTextExporter:
     """Formats stage and partition metrics in Prometheus exposition text format."""
 
@@ -72,7 +77,10 @@ class PrometheusTextExporter:
             "# TYPE marmaray_stage_bytes_written counter",
         ]
         for s in stages:
-            labels = f'job_id="{s.job_id}",stage="{s.stage_name}",status="{s.status}"'
+            job_id = _escape_prometheus_label_value(s.job_id)
+            stage_name = _escape_prometheus_label_value(s.stage_name)
+            status = _escape_prometheus_label_value(s.status)
+            labels = f'job_id="{job_id}",stage="{stage_name}",status="{status}"'
             lines.append(f"marmaray_stage_duration_seconds{{{labels}}} {s.duration_seconds:.6f}")
             lines.append(f"marmaray_stage_rows_processed{{{labels}}} {s.rows_processed}")
             lines.append(f"marmaray_stage_rows_quarantined{{{labels}}} {s.rows_quarantined}")
@@ -87,7 +95,9 @@ class PrometheusTextExporter:
             "# TYPE marmaray_partition_processing_ms gauge",
         ]
         for p in partitions:
-            labels = f'job_id="{p.job_id}",partition="{p.partition}"'
+            job_id = _escape_prometheus_label_value(p.job_id)
+            partition = _escape_prometheus_label_value(p.partition)
+            labels = f'job_id="{job_id}",partition="{partition}"'
             lines.append(f"marmaray_partition_lag_records{{{labels}}} {p.lag_records}")
             lines.append(f"marmaray_partition_processing_ms{{{labels}}} {p.processing_ms:.3f}")
         return "\n".join(lines) + "\n"
