@@ -421,3 +421,7 @@
 - Issue[#98](https://github.com/abhirajadhikary06/mini-marmaray/issues/98)
     
     Solution: Lets user define pipeline in YAML files and run/check them from the terminal using the marmaray commands
+
+- Issue[#99](https://github.com/abhirajadhikary06/mini-marmaray/issues/99)
+    
+    Solution: Added a small browser dashboard (`marmaray-ui` ) to browse configs, check validation and view saved checkpoint state
