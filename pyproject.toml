@@ -64,6 +64,9 @@ build-backend = "hatchling.build"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
+markers = [
+  "integration: end-to-end tests requiring local/external runtime setup",
+]
 
 [tool.ruff]
 line-length = 100
