@@ -126,11 +126,28 @@ uv run marmaray status \
 
 ## Local Web UI
 
-Install the optional UI dependencies and start the server:
+From a source checkout, install the optional UI dependencies and start the server:
 
 ```bash
 uv sync --extra ui
 uv run marmaray ui
+```
+
+To use the CLI from a PyPI installation, install the UI extra as a `uv` tool:
+
+```bash
+uv tool install "mini-marmaray[ui]"
+marmaray ui
+```
+
+The CLI defaults to `127.0.0.1:8080`, reads pipeline YAML files from `examples`, and reads checkpoints from `.marmaray/checkpoints`. Override these settings as needed:
+
+```bash
+marmaray ui \
+  --host 127.0.0.1 \
+  --port 8080 \
+  --config-dir ./configs \
+  --checkpoint-dir ./.marmaray/checkpoints
 ```
 
 Open [http://127.0.0.1:8080](http://127.0.0.1:8080) to use the Studio UI. It includes an interactive SVG DAG lineage view with an inspector drawer, a per-partition checkpoint table with CAS version and lag badges, a dry-run trigger, and Area/Line/Bar Prometheus metric charts.
@@ -146,8 +163,6 @@ The UI also exposes these JSON endpoints:
 - `GET /api/checkpoints/all` lists all discovered checkpoint states.
 - `GET /api/metrics` returns raw Prometheus snapshots and parsed metric series.
 - `POST /api/dry-run` validates a pipeline without writing to its sink or checkpoint. Send JSON such as `{"path":"pipeline.yml","check_source":true}`.
-
-Change the config and checkpoint directories with `--config-dir` and `--checkpoint-dir`.
 
 The server binds to `127.0.0.1` by default and has no authentication; keep it local unless you add appropriate access controls.
 
