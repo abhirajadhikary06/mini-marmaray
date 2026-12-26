@@ -43,7 +43,7 @@ jobs:
       - name: Install locked dependencies
         run: |
           if [ -f uv.lock ]; then
-            uv sync --frozen --dev --python ${{ matrix.python-version }}
+            uv sync --frozen --dev --extra ui --python ${{ matrix.python-version }}
           else
             uv venv --python ${{ matrix.python-version }}
             uv pip install --python .venv/bin/python -e ".[dev]"
