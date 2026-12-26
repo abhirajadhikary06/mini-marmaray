@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import multiprocessing as mp
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -13,6 +15,16 @@ from mini_marmaray.common.distributed import (
     PartitionCheckpointManager,
     StateVersionConflictError,
 )
+
+
+def _worker_commit(base_dir: str, job_id: str, partition: str, offset: int) -> str:
+    store = LocalAtomicFileStateStore(base_dir)
+    mgr = PartitionCheckpointManager(store)
+    try:
+        mgr.commit_partition(job_id, partition, offset, expected_version=0)
+        return "ok"
+    except StateVersionConflictError:
+        return "conflict"
 
 
 def test_partition_checkpoint_commit_and_conflict_detection() -> None:
@@ -51,6 +63,48 @@ def test_local_atomic_file_state_store_persists_across_instances(tmp_path: Path)
         meta2.put("orders_table", {"schema_version": 3}, expected_version=0)
 
 
+def test_concurrent_processes_prevent_overwrite_and_detect_conflict(tmp_path: Path) -> None:
+    ctx = mp.get_context("spawn")
+    with ctx.Pool(processes=2) as pool:
+        results = pool.starmap(
+            _worker_commit,
+            [
+                (str(tmp_path), "orders_stream", "p0", 100),
+                (str(tmp_path), "orders_stream", "p0", 200),
+            ],
+        )
+
+    assert sorted(results) == ["conflict", "ok"]
+
+    mgr = PartitionCheckpointManager(LocalAtomicFileStateStore(tmp_path))
+    loaded = mgr.load("orders_stream")
+    assert loaded.version == 1
+    assert loaded.offsets["p0"] in (100, 200)
+    assert list(tmp_path.glob("*.tmp")) == []
+
+
+def test_interrupted_save_leaves_committed_state_and_cleans_tmp(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    store = LocalAtomicFileStateStore(tmp_path)
+    mgr = PartitionCheckpointManager(store)
+    mgr.commit_partition("orders_stream", "p0", 10, expected_version=0)
+
+    def boom(_obj: Any) -> str:
+        raise OSError("simulated crash mid-serialization")
+
+    monkeypatch.setattr("json.dumps", boom)
+    with pytest.raises(OSError, match="simulated crash mid-serialization"):
+        mgr.commit_partition("orders_stream", "p0", 999, expected_version=1)
+
+    monkeypatch.undo()
+    reloaded = mgr.load("orders_stream")
+    assert reloaded.version == 1
+    assert reloaded.offsets == {"p0": 10}
+    assert list(tmp_path.glob("*.tmp")) == []
+
+
 def test_state_validation_errors() -> None:
     mgr = PartitionCheckpointManager(InMemoryAtomicStateStore())
     with pytest.raises(ValueError, match="job_id must be non-empty"):
@@ -59,3 +113,4 @@ def test_state_validation_errors() -> None:
         mgr.commit_partition("job1", "", 10, expected_version=0)
     with pytest.raises(ValueError, match="namespace must be non-empty"):
         DistributedMetadataManager(InMemoryAtomicStateStore()).get(" ")
+        

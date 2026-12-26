@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import contextlib
+import fcntl
 import json
 import os
+import tempfile
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
@@ -11,6 +15,10 @@ from typing import Any, Protocol
 
 class StateVersionConflictError(RuntimeError):
     """Raised when an atomic compare-and-swap (CAS) write detects a stale version."""
+
+
+class StateLockTimeoutError(TimeoutError):
+    """Raised when an exclusive cross-process state lock cannot be acquired in time."""
 
 
 @dataclass(frozen=True)
@@ -65,22 +73,65 @@ class InMemoryAtomicStateStore:
 
 
 class LocalAtomicFileStateStore:
-    """Durable file-backed CAS store using write-to-tmp + atomic ``os.replace``."""
+    """Durable file-backed CAS store using per-key flock + unique tmp + ``os.replace``."""
 
-    def __init__(self, base_dir: str | Path) -> None:
+    def __init__(
+        self,
+        base_dir: str | Path,
+        *,
+        lock_timeout_seconds: float = 10.0,
+        poll_interval_seconds: float = 0.02,
+    ) -> None:
+        if lock_timeout_seconds <= 0:
+            raise ValueError("lock_timeout_seconds must be positive")
         self._base_dir = Path(base_dir)
         self._base_dir.mkdir(parents=True, exist_ok=True)
+        self._lock_timeout_seconds = lock_timeout_seconds
+        self._poll_interval_seconds = poll_interval_seconds
+
+    def _safe_key(self, key: str) -> str:
+        return key.replace("/", "__").replace(":", "_")
 
     def _path_for(self, key: str) -> Path:
-        safe_key = key.replace("/", "__").replace(":", "_")
-        return self._base_dir / f"{safe_key}.json"
+        return self._base_dir / f"{self._safe_key(key)}.json"
 
-    def read(self, key: str) -> VersionedState | None:
+    def _lock_path_for(self, key: str) -> Path:
+        return self._base_dir / f".{self._safe_key(key)}.lock"
+
+    @contextlib.contextmanager
+    def _exclusive_lock(self, key: str):
+        lock_path = self._lock_path_for(key)
+        fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o644)
+        deadline = time.monotonic() + self._lock_timeout_seconds
+        try:
+            while True:
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError as exc:
+                    if time.monotonic() >= deadline:
+                        raise StateLockTimeoutError(
+                            f"Timed out acquiring state lock for '{key}' "
+                            f"after {self._lock_timeout_seconds}s"
+                        ) from exc
+                    time.sleep(self._poll_interval_seconds)
+            try:
+                yield
+            finally:
+                fcntl.flock(fd, fcntl.LOCK_UN)
+        finally:
+            os.close(fd)
+
+    def _read_unlocked(self, key: str) -> VersionedState | None:
         path = self._path_for(key)
         if not path.exists():
             return None
         raw = json.loads(path.read_text(encoding="utf-8"))
         return VersionedState(payload=dict(raw["payload"]), version=int(raw["version"]))
+
+    def read(self, key: str) -> VersionedState | None:
+        with self._exclusive_lock(key):
+            return self._read_unlocked(key)
 
     def compare_and_swap(
         self,
@@ -88,22 +139,41 @@ class LocalAtomicFileStateStore:
         payload: dict[str, Any],
         expected_version: int,
     ) -> VersionedState:
-        current = self.read(key)
-        current_version = 0 if current is None else current.version
-        if current_version != expected_version:
-            raise StateVersionConflictError(
-                f"Version conflict for '{key}': "
-                f"expected {expected_version}, found {current_version}"
-            )
-        new_state = VersionedState(payload=dict(payload), version=current_version + 1)
-        target = self._path_for(key)
-        tmp = target.with_suffix(".json.tmp")
-        tmp.write_text(
-            json.dumps({"version": new_state.version, "payload": new_state.payload}),
-            encoding="utf-8",
-        )
-        os.replace(tmp, target)
-        return new_state
+        with self._exclusive_lock(key):
+            current = self._read_unlocked(key)
+            current_version = 0 if current is None else current.version
+            if current_version != expected_version:
+                raise StateVersionConflictError(
+                    f"Version conflict for '{key}': "
+                    f"expected {expected_version}, found {current_version}"
+                )
+
+            new_state = VersionedState(payload=dict(payload), version=current_version + 1)
+            target = self._path_for(key)
+            serialized = json.dumps({"version": new_state.version, "payload": new_state.payload})
+
+            tmp_path: Path | None = None
+            try:
+                with tempfile.NamedTemporaryFile(
+                    mode="w",
+                    encoding="utf-8",
+                    dir=self._base_dir,
+                    prefix=f".{self._safe_key(key)}.",
+                    suffix=".tmp",
+                    delete=False,
+                ) as tmp_file:
+                    tmp_path = Path(tmp_file.name)
+                    tmp_file.write(serialized)
+                    tmp_file.flush()
+                    os.fsync(tmp_file.fileno())
+                os.replace(tmp_path, target)
+                tmp_path = None
+            finally:
+                if tmp_path is not None and tmp_path.exists():
+                    with contextlib.suppress(OSError):
+                        tmp_path.unlink()
+
+            return new_state
 
 
 @dataclass(frozen=True)
@@ -186,3 +256,4 @@ class DistributedMetadataManager:
             payload=merged,
             expected_version=expected_version,
         )
+    
