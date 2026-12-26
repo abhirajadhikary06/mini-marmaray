@@ -117,3 +117,71 @@ marmaray_partition_processing_ms{job_id="orders_etl",partition="p0"} 12.5
     assert len(parsed["stage"]) == 1
     assert parsed["stage"][0]["value"] == 100
     assert len(parsed["partition"]) == 2
+
+
+def test_dag_metrics_checkpoints_all_and_dry_run_errors(tmp_path: Path) -> None:
+    cfg_dir = tmp_path / "configs"
+    cfg_dir.mkdir()
+    sample = cfg_dir / "orders.yml"
+    sample.write_text(
+        """
+job_id: orders_ui
+engine: spark
+source:
+  path: data/orders.jsonl
+  format: json
+transforms:
+  - type: rename
+    mapping:
+      raw_name: customer_name
+dlq:
+  valid_condition: "amount > 0"
+  error_reason: non_positive_amount
+""",
+        encoding="utf-8",
+    )
+
+    cp_dir = tmp_path / "cp"
+    cp_dir.mkdir()
+    mgr = PartitionCheckpointManager(LocalAtomicFileStateStore(cp_dir))
+    cur = mgr.load("orders_ui")
+    mgr.commit_partition(
+        job_id="orders_ui",
+        partition="p0",
+        offset=5,
+        expected_version=cur.version,
+    )
+    (cp_dir / "orders_ui.prom").write_text(
+        'marmaray_stage_rows_processed{job_id="orders_ui",stage="sdk",status="ok"} 5\n',
+        encoding="utf-8",
+    )
+
+    client = TestClient(create_app(config_dir=cfg_dir, checkpoint_dir=cp_dir))
+
+    dag_resp = client.get("/api/dag", params={"path": "orders.yml"})
+    assert dag_resp.status_code == 200
+    assert dag_resp.json()["job_id"] == "orders_ui"
+    assert any(n["type"] == "dlq" for n in dag_resp.json()["nodes"])
+
+    all_cp = client.get("/api/checkpoints/all")
+    assert all_cp.status_code == 200
+    assert all_cp.json()["count"] == 1
+
+    metrics_resp = client.get("/api/metrics")
+    assert metrics_resp.status_code == 200
+    assert metrics_resp.json()["has_data"] is True
+    assert len(metrics_resp.json()["series"]["stage"]) == 1
+
+    dry_resp = client.post(
+        "/api/dry-run",
+        json={"path": "orders.yml", "check_source": True},
+    )
+    assert dry_resp.status_code == 200
+    assert dry_resp.json()["sink_writes_performed"] is False
+    assert dry_resp.json()["source_exists"] is False
+
+    missing_resp = client.get("/api/dag", params={"path": "does_not_exist.yml"})
+    assert missing_resp.status_code == 404
+
+    escape_resp = client.get("/api/validate", params={"path": "../outside.yml"})
+    assert escape_resp.status_code == 400
