@@ -37,8 +37,14 @@ def test_ui_routes_and_checkpoints(tmp_path: Path) -> None:
         control in page.text
         for control in ('id="dag-svg"', 'id="btn-dry-run"', 'id="metrics-chart"', 'id="cp-tbody"')
     )
+    assert "/static/app.css" in page.text
+    assert "/static/app.js" in page.text
+    assert client.get("/static/app.css").status_code == 200
+    script = client.get("/static/app.js")
+    assert script.status_code == 200
+    assert "function renderMetricsChart" in script.text
 
-    assert client.get("/openapi.json").json()["info"]["version"] == "0.1.4"
+    assert client.get("/openapi.json").json()["info"]["version"] == "0.1.5"
     assert client.get("/api/health").json() == {"status": "ok"}
     configs = client.get("/api/configs").json()
     assert configs[0]["job_id"] == "ui_job"

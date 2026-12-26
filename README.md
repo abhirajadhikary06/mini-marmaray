@@ -135,6 +135,8 @@ uv run marmaray ui
 
 Open [http://127.0.0.1:8080](http://127.0.0.1:8080) to use the Studio UI. It includes an interactive SVG DAG lineage view with an inspector drawer, a per-partition checkpoint table with CAS version and lag badges, a dry-run trigger, and Area/Line/Bar Prometheus metric charts.
 
+The frontend is separated from the API backend: [index.html](./mini_marmaray/ui/templates/index.html) defines the page, [app.css](./mini_marmaray/ui/static/app.css) contains its styles, and [app.js](./mini_marmaray/ui/static/app.js) handles interactions. FastAPI routes remain in [app.py](./mini_marmaray/ui/app.py).
+
 The UI also exposes these JSON endpoints:
 
 - `GET /api/configs` lists configs in the configured directory.

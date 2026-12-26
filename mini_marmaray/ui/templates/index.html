@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>mini-marmaray Studio</title>
+  <link rel="stylesheet" href="/static/app.css" />
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="dot"></span>mini-marmaray Studio</div>
+    <div style="display:flex;gap:0.5rem;align-items:center;">
+      <span id="validation-pill" class="badge">validation: pending</span>
+      <button class="btn" id="btn-refresh">Refresh</button>
+    </div>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi">
+      <div class="kpi-label">Pipelines</div>
+      <div class="kpi-val" id="kpi-pipelines">0</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Transforms</div>
+      <div class="kpi-val" id="kpi-transforms">0</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">DLQ Enabled</div>
+      <div class="kpi-val" id="kpi-dlq">0</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Lakehouse Sinks</div>
+      <div class="kpi-val" id="kpi-sinks">0</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Latest CAS Version</div>
+      <div class="kpi-val" id="kpi-cas">0</div>
+    </div>
+  </section>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="search-wrap">
+        <input id="search" type="search" placeholder="Filter by job_id, engine, file..." />
+      </div>
+      <div class="job-list" id="job-list"></div>
+    </aside>
+
+    <main class="workspace">
+      <div class="toolbar">
+        <div class="tabs">
+          <button class="tab active" data-tab="dag">DAG Lineage</button>
+          <button class="tab" data-tab="yaml">YAML</button>
+          <button class="tab" data-tab="checkpoints">Checkpoints</button>
+          <button class="tab" data-tab="metrics">Metrics</button>
+        </div>
+        <div style="display:flex;gap:0.35rem;">
+          <button class="btn" id="btn-dry-run">Dry Run</button>
+          <label style="font-size:0.78rem;color:var(--muted);">
+            <input type="checkbox" id="chk-source" checked /> check source
+          </label>
+          <button class="btn" id="zoom-in">+</button>
+          <button class="btn" id="zoom-out">-</button>
+          <button class="btn" id="zoom-reset">Reset</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap pane active" id="pane-dag" style="padding:0;">
+        <svg id="dag-svg" viewBox="0 0 1200 520">
+          <g id="dag-viewport"></g>
+        </svg>
+      </div>
+      <div class="pane" id="pane-yaml"><pre id="yaml-view">Select a pipeline...</pre></div>
+      <div class="pane" id="pane-checkpoints">
+        <table>
+          <thead>
+            <tr>
+              <th>Job ID</th>
+              <th>Partition</th>
+              <th>Offset</th>
+              <th>CAS Version</th>
+              <th>Lag</th>
+            </tr>
+          </thead>
+          <tbody id="cp-tbody">
+            <tr><td colspan="5">No checkpoints discovered</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pane" id="pane-metrics">
+        <div class="metrics-toolbar">
+          <div class="metrics-controls" role="group" aria-label="Chart type">
+            <button class="btn chart-type active" data-chart-type="area">Area</button>
+            <button class="btn chart-type" data-chart-type="line">Line</button>
+            <button class="btn chart-type" data-chart-type="bar">Bar</button>
+          </div>
+          <label class="metrics-controls">
+            Metric group
+            <select class="metrics-filter" id="metrics-filter">
+              <option value="all">All</option>
+              <option value="stage">marmaray_stage_*</option>
+              <option value="partition">marmaray_partition_*</option>
+            </select>
+          </label>
+        </div>
+        <svg id="metrics-chart" viewBox="0 0 720 190" role="img"
+          aria-label="Prometheus metrics chart" preserveAspectRatio="none"></svg>
+        <pre id="metrics-view">Loading metrics...</pre>
+      </div>
+    </main>
+
+    <aside class="drawer">
+      <div style="font-weight:700;font-size:0.95rem;">Inspector</div>
+      <div class="kv dry-run-status" id="dry-run-status" role="status" aria-live="polite"></div>
+      <div class="kv">Selected Node<strong id="insp-title">None</strong></div>
+      <div class="kv">Type<strong id="insp-type">-</strong></div>
+      <div class="kv">Lineage / Predicate<strong id="insp-sub">-</strong></div>
+      <div class="kv">Validation<strong id="insp-val">-</strong></div>
+      <div>
+        <div class="kpi-label" style="margin-bottom:0.35rem;">Node Metadata</div>
+        <pre id="insp-meta">{}</pre>
+      </div>
+    </aside>
+  </div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
