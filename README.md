@@ -128,6 +128,7 @@ Install only what you need:
 
 ```bash
 uv sync --extra kafka --extra postgres   # selected extras
+uv sync --extra prometheus --extra otel  # runtime metrics exporters
 uv sync --extra all                      # every pip-installable adapter
 ```
 
@@ -135,6 +136,7 @@ Or with pip, inside a virtual environment:
 
 ```bash
 python -m pip install -e ".[kafka,postgres]"
+python -m pip install -e ".[prometheus,otel]"  # runtime metrics exporters
 ```
 
 Service connectors are written against client protocols, so you can test them with fakes or pass in your own client (for custom TLS, Kerberos or cloud authentication).
@@ -155,10 +157,18 @@ Service connectors are written against client protocols, so you can test them wi
 | DataFrame transforms | `transforms` |
 | Dead-letter routing | `dlq` |
 | Checkpoints and versioned state | `state` |
-| Prometheus and OpenTelemetry payloads | `observability` |
+| Prometheus and OpenTelemetry formatters and runtime exporters | `observability` |
 | Spark tuning and key salting | `tuning` |
 
 You need Java 17 and a working Spark runtime. Connector JARs, catalogs and external services are not bundled or started for you.
+
+### Distributed Pipeline Example
+
+Run the end-to-end example (input, transforms, DLQ routing, lakehouse sink config, CAS checkpoints, and metrics):
+
+```bash
+uv run python examples/distributed_pipeline_example.py --work-dir /tmp/marmaray-example
+```
 
 ## Local service tests
 
