@@ -375,3 +375,9 @@
     Problem: Observability only formatted text or JSON payloads couldn’t ship metrics to Prometheus or OpenTelemetry without forcing heavy SDKs on everyone
     
     Fix: Keep the text/JSON formatters intact, declare optional `prometheus` and `otel` extras in `pyproject.toml` , and add lazy-loaded exporters with clear install errors when missing
+
+- Issuehttps://github.com/abhirajadhikary06/mini-marmaray/issues/91
+    
+    Problem: UDF transforms lacked a clear split between scalar and Pandas/Arrow UDFs, didn’t catch bad/duplicate columns or non-callable UDFs and lacked Spark execution tests
+    
+    Fix: Add `ScalarUDFTransform` , expand `ArrowUDFTransform` with `UDFSpec` and input/ouptut validation (including null checks) and add Spark integration tests
