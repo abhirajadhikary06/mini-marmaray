@@ -326,3 +326,14 @@
     Problem: Pull requests needed a dedicated check gate strictly enforcing locked dependency installs, static checks, `test/unit` , and package builds across supported Python versions 
     
     Fix: Added `.github/workflows/pr-checks.yml` with PR concurrency cancellation, `uv` frozen/locked installs (requiring `uv.lock` ), Temuring JDK 17, Ruff, Mypy, `pytest tests/unit` and a `package-build` job
+
+- Issues https://github.com/abhirajadhikary06/mini-marmaray/issues/69, https://github.com/abhirajadhikary06/mini-marmaray/issues/70, https://github.com/abhirajadhikary06/mini-marmaray/issues/71, https://github.com/abhirajadhikary06/mini-marmaray/issues/72
+    
+    Problem: `mini-marmaray` lacked optional, production friendly connectors for common storage, database and API-systems forcing users to rely on protocol stubs or write custom I/O, risking hard-coded credentials, unbounded memory reafs, SQL injection, and unresumable API pagination, while bloating core dependencies if drivers were always required
+    
+    Fix: Added four lazy-loaded, protocol testable connectors under separate optional `pyproject.toml` extras (`s3` , `postgres` , `http` , `duckdb` plus `all` ), exported them from `mini_marmaray/common/connectors/**init**.py` , and shipped unit tests plus local smoke verification:
+    
+    - S3/MinIO — `S3Config` , `S3Source` and `S3Sink` with JSONL/Parquet streaming reads, chenked writes, env-based credentials, path-stle addressing for MinIO, `docker-compose.minio.yml` and `scripts/smoke_minio.py`
+    - PostreSQL — `PostgresConfig` , `PostgresSource` , and `PostgresSink` with strict SQL identifier validation, `%s` parameterized queries, incremental cursor reads, bounded `fetchmany/executemany` batching, `docker-compose.postgres.yml` and `scripts/smoke_postgres.py`
+    - HTTP/REST — `HttpSource` (source-only) with cursor, offset and page pagination, configurable auth (bearer, API key, basic), rate limiting, timeouts, `Retry-After` / backoff retries, save/restore cursor state, and credential/payload redaction in logs
+    - DuckDB — `DuckDBSource` and `DuckDBSink` supporting in-memory and file-backed databases, parameterized queries returning `AvroPayload` , bounded batch writes, optional table creation `examples/duckdb_pipeline_example.py` , and `scripts/smoke_duckdb.py` with gaurded cursor cleanup
