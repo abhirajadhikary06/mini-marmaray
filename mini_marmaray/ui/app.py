@@ -851,7 +851,7 @@ def create_app(
     config_dir: Path = Path("examples"),
     checkpoint_dir: Path = Path(".marmaray/checkpoints"),
 ) -> FastAPI:
-    app = FastAPI(title="mini-marmaray Local UI", version="0.1.2")
+    app = FastAPI(title="mini-marmaray Local UI", version="0.1.3")
 
     @app.get("/", response_class=HTMLResponse)
     def index() -> str:

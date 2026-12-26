@@ -38,6 +38,7 @@ def test_ui_routes_and_checkpoints(tmp_path: Path) -> None:
         for control in ('id="dag-svg"', 'id="btn-dry-run"', 'id="metrics-chart"', 'id="cp-tbody"')
     )
 
+    assert client.get("/openapi.json").json()["info"]["version"] == "0.1.3"
     assert client.get("/api/health").json() == {"status": "ok"}
     configs = client.get("/api/configs").json()
     assert configs[0]["job_id"] == "ui_job"
