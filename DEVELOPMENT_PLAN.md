@@ -314,3 +314,9 @@
     Problem: `Configuration` stored key-value settings without a built-in way to mask sensitive entries before printing or logging them
     
     Fix: Added `REDACTED_VALUE` , `is_sensitive_key()` , `redact_mapping()` , and `Configuration.redacted_properties()` in `mini_marmaray/common/configuration/configuration.py` so credentials show up as `***REDACTED***`
+
+- Issue 67 https://github.com/abhirajadhikary06/mini-marmaray/issues/67
+    
+    Problem: `pyproject.toml` already configured Ruff, Mypy and Pytest but there was no Github Actions workflow enforcing them with Java/PySpark or checking package builds
+    
+    Fix: Added `.github/workflows/ci.yml` running a Python version matrix (`3.12` , `3.13` ), Temuring JDK 17 for PySpark, `uv` lockfile-aware installs , Ruff lint/format checks, Mypy, Pytest and a downstream package build/artifact job
