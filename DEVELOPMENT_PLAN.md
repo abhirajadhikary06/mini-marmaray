@@ -337,3 +337,11 @@
     - PostreSQL — `PostgresConfig` , `PostgresSource` , and `PostgresSink` with strict SQL identifier validation, `%s` parameterized queries, incremental cursor reads, bounded `fetchmany/executemany` batching, `docker-compose.postgres.yml` and `scripts/smoke_postgres.py`
     - HTTP/REST — `HttpSource` (source-only) with cursor, offset and page pagination, configurable auth (bearer, API key, basic), rate limiting, timeouts, `Retry-After` / backoff retries, save/restore cursor state, and credential/payload redaction in logs
     - DuckDB — `DuckDBSource` and `DuckDBSink` supporting in-memory and file-backed databases, parameterized queries returning `AvroPayload` , bounded batch writes, optional table creation `examples/duckdb_pipeline_example.py` , and `scripts/smoke_duckdb.py` with gaurded cursor cleanup
+
+## Enhancement for distributed architecture
+
+- Issue https://github.com/abhirajadhikary06/mini-marmaray/issues/85
+    
+    Problem: Invalid or bad records could be dropped silently or routed without clear reason tracking and policy checks
+    
+    Fix: Enforce explicit quarantine rules and error reasons so rejected records land clearly in the DLQ path instead of disappearing
