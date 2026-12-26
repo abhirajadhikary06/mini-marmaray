@@ -9,6 +9,7 @@ authors = [{ name = "mini-marmaray contributors" }]
 dependencies = [
     "fastavro>=1.14.0",
     "pyspark>=4.3.0",
+    "pyyaml>=6.0",
 ]
 
 [project.optional-dependencies]
@@ -48,6 +49,13 @@ otel = [
 all = [
     "mini-marmaray[s3,postgres,duckdb,http,kafka,cassandra,hdfs,hive,prometheus,otel]",
 ]
+ui = [
+    "fastapi>=0.115,<1.0",
+    "uvicorn>=0.30,<1.0",
+]
+
+[project.scripts]
+marmaray = "mini_marmaray.cli:main"
 
 [dependency-groups]
 dev = [
@@ -55,6 +63,7 @@ dev = [
     "ruff",
     "mypy",
     "pyarrow>=15.0.0",
+    "types-pyyaml>=6.0.12.20261226",
 ]
 
 [build-system]
