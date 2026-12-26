@@ -399,3 +399,9 @@
     Problem: `10GB` , `100GB` , `1TB` runs lacked repeatable commands, consolidated comparisons and clear separation between measured and estimated numbers
     
     Fix: Add `benchmarks/run_phase8_benchmarks.py` writing a single JSON and Markdown summary in `artifacts/benchamarks/` with explicit `mode` labels
+
+- Issuehttps://github.com/abhirajadhikary06/mini-marmaray/issues/95
+    
+    Problem: Contributors has no single runnable example showing input, transforms, DLQ routing, lakehouse sink setup, checkpoints and metrics together
+    
+    Fix: Add `examples/distirbuted_pipeline_example.py` (with a fallable when PySpark isn’t installed) and document local usage in `README.md`
