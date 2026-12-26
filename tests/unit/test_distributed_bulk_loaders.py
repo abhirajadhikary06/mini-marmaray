@@ -109,3 +109,34 @@ def test_bulk_loader_validation_errors() -> None:
         CassandraBulkConfig(keyspace="analytics", table="events", batch_size_rows=0)
     with pytest.raises(ValueError, match="database must be non-empty"):
         HiveBulkConfig(database="", table="events")
+
+
+@pytest.mark.parametrize("bad_name", ["analytics; DROP", "my-keyspace", "1starts_digit", "a.b"])
+def test_cassandra_rejects_invalid_names(bad_name: str) -> None:
+    with pytest.raises(ValueError, match="Invalid"):
+        CassandraBulkConfig(keyspace=bad_name, table="events")
+    with pytest.raises(ValueError, match="Invalid"):
+        CassandraBulkConfig(keyspace="analytics", table=bad_name)
+
+
+@pytest.mark.parametrize("bad_name", ["db`drop", "events-tbl", "9col", "dt/part"])
+def test_hive_rejects_invalid_names(bad_name: str) -> None:
+    with pytest.raises(ValueError, match="Invalid"):
+        HiveBulkConfig(database=bad_name, table="events")
+    with pytest.raises(ValueError, match="Invalid"):
+        HiveBulkConfig(database="warehouse", table=bad_name)
+    with pytest.raises(ValueError, match="Invalid"):
+        HiveBulkConfig(database="warehouse", table="events", partition_by=(bad_name,))
+
+
+def test_bulk_loader_rejects_duplicate_partitions_and_invalid_df_columns() -> None:
+    with pytest.raises(ValueError, match="Duplicate partition_by column"):
+        HiveBulkConfig(database="warehouse", table="events", partition_by=("dt", "dt"))
+
+    @dataclass
+    class FakeDataFrameWithCols(FakeDataFrame):
+        columns: list[str] = field(default_factory=lambda: ["id", "bad-col"])
+
+    cfg = HiveBulkConfig(database="warehouse", table="events")
+    with pytest.raises(ValueError, match="Invalid column"):
+        DistributedHiveBulkSink(cfg).write(FakeDataFrameWithCols())  # type: ignore[arg-type]

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
@@ -12,6 +14,30 @@ if TYPE_CHECKING:
 
 WriteMode = Literal["append", "overwrite", "errorifexists", "ignore"]
 ConsistencyLevel = Literal["LOCAL_ONE", "ONE", "LOCAL_QUORUM", "QUORUM", "ALL"]
+
+_IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def validate_identifier(name: str, field_name: str) -> str:
+    """Validate a database, keyspace, table, column, or partition identifier."""
+    if not isinstance(name, str) or not name.strip():
+        raise ValueError(f"{field_name} must be non-empty")
+    if not _IDENTIFIER_RE.match(name):
+        raise ValueError(f"Invalid {field_name} {name!r}: must match [A-Za-z_][A-Za-z0-9_]*")
+    return name
+
+
+def validate_column_names(columns: Iterable[str], field_name: str = "column") -> tuple[str, ...]:
+    """Validate a sequence of column or partition names and reject duplicates."""
+    validated: list[str] = []
+    seen: set[str] = set()
+    for col in columns:
+        cleaned = validate_identifier(col, field_name)
+        if cleaned in seen:
+            raise ValueError(f"Duplicate {field_name} {cleaned!r}")
+        seen.add(cleaned)
+        validated.append(cleaned)
+    return tuple(validated)
 
 
 @dataclass(frozen=True)
@@ -28,10 +54,8 @@ class CassandraBulkConfig:
     extra_options: dict[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        if not self.keyspace.strip():
-            raise ValueError("keyspace must be non-empty")
-        if not self.table.strip():
-            raise ValueError("table must be non-empty")
+        validate_identifier(self.keyspace, "keyspace")
+        validate_identifier(self.table, "table")
         if self.batch_size_rows <= 0:
             raise ValueError("batch_size_rows must be positive")
         if self.concurrent_writes <= 0:
@@ -63,6 +87,9 @@ class DistributedCassandraBulkSink(IDistributedSink):
         self._config = config
 
     def write(self, dataframe: DataFrame) -> None:
+        cols = getattr(dataframe, "columns", None)
+        if cols is not None:
+            validate_column_names(cols, "column")
         writer = dataframe.write.format(self.FORMAT).mode(self._config.mode)
         for key, value in self._config.to_writer_options().items():
             writer = writer.option(key, value)
@@ -83,10 +110,9 @@ class HiveBulkConfig:
     extra_options: dict[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        if not self.database.strip():
-            raise ValueError("database must be non-empty")
-        if not self.table.strip():
-            raise ValueError("table must be non-empty")
+        validate_identifier(self.database, "database")
+        validate_identifier(self.table, "table")
+        validate_column_names(self.partition_by, "partition_by column")
 
     @property
     def full_table_name(self) -> str:
@@ -101,6 +127,9 @@ class DistributedHiveBulkSink(IDistributedSink):
         self._config = config
 
     def write(self, dataframe: DataFrame) -> None:
+        cols = getattr(dataframe, "columns", None)
+        if cols is not None:
+            validate_column_names(cols, "column")
         writer = (
             dataframe.write.format(self._config.file_format)
             .mode(self._config.mode)
