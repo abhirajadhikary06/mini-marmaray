@@ -31,42 +31,540 @@ _HTML = """<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>mini-marmaray Local UI</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>mini-marmaray Studio</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0d1117; color: #e6edf3; margin: 2rem; }
-    .card {
-      background: #161b22;
-      border: 1px solid #30363d;
-      border-radius: 8px;
-      padding: 1rem;
-      margin-bottom: 1rem;
+    :root {
+      --bg: #0b0f17;
+      --panel: #111827;
+      --panel-2: #0f172a;
+      --border: #243044;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --dlq: #f97316;
+      --sink: #a855f7;
     }
-    pre { background: #010409; padding: 0.75rem; border-radius: 6px; overflow: auto; }
-    code { color: #79c0ff; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 1.25rem;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      gap: 1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 999px; background: var(--accent-2); }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(120px, 1fr));
+      gap: 0.75rem;
+      padding: 0.75rem 1.25rem;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.55rem 0.75rem;
+    }
+    .kpi-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .kpi-val { font-size: 1.25rem; font-weight: 700; margin-top: 0.15rem; }
+    .shell {
+      display: grid;
+      grid-template-columns: 270px 1fr 340px;
+      flex: 1;
+      min-height: 0;
+    }
+    aside.sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .search-wrap { padding: 0.75rem; border-bottom: 1px solid var(--border); }
+    .search-wrap input {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.45rem 0.6rem;
+      font-size: 0.85rem;
+    }
+    .job-list {
+      overflow-y: auto;
+      padding: 0.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .job-item {
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      padding: 0.6rem 0.7rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .job-item:hover { background: rgba(56, 189, 248, 0.08); border-color: var(--border); }
+    .job-item.active { background: rgba(56, 189, 248, 0.14); border-color: var(--accent); }
+    .job-title { font-weight: 600; font-size: 0.9rem; }
+    .job-meta {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+    .badge {
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.05rem 0.35rem;
+      font-size: 0.7rem;
+    }
+    main.workspace { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.55rem 1rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel-2);
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .tabs { display: flex; gap: 0.35rem; }
+    .tab, .btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.35rem 0.65rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .tab.active { border-color: var(--accent); color: var(--accent); }
+    .canvas-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background: #070b12;
+      overflow: hidden;
+    }
+    svg#dag-svg { width: 100%; height: 100%; cursor: grab; }
+    svg#dag-svg.dragging { cursor: grabbing; }
+    .node-box { fill: #111827; stroke: #334155; stroke-width: 1.5; }
+    .node-box.selected { stroke: var(--accent); stroke-width: 2.5; }
+    .node-type-source { stroke: #38bdf8; }
+    .node-type-transform { stroke: #22c55e; }
+    .node-type-dlq { stroke: var(--dlq); }
+    .node-type-sink { stroke: var(--sink); }
+    .node-type-checkpoint { stroke: var(--warn); }
+    .edge-line { fill: none; stroke: #475569; stroke-width: 2; }
+    .edge-line.checkpoint { stroke: #d97706; stroke-dasharray: 5 4; }
+    .pane { display: none; flex: 1; overflow: auto; padding: 1rem; }
+    .pane.active { display: block; }
+    pre {
+      margin: 0;
+      background: #05080f;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.9rem;
+      font-size: 0.8rem;
+      overflow: auto;
+      color: #cbd5e1;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 0.5rem 0.6rem; text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    aside.drawer {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 0.9rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .kv { font-size: 0.8rem; color: var(--muted); }
+    .kv strong { color: var(--text); display: block; margin-top: 0.2rem; }
+    .status-ok { color: var(--accent-2); font-weight: 600; }
+    .status-err { color: #f87171; font-weight: 600; }
   </style>
 </head>
 <body>
-  <h1>mini-marmaray Local UI</h1>
-  <div class="card">
-    <h2>Endpoints</h2>
-    <ul>
-      <li><code>GET /api/configs</code> — list YAML configs</li>
-      <li><code>GET /api/validate?path=...</code> — validate a YAML pipeline</li>
-      <li><code>GET /api/dag?path=...</code> — DAG layout, lineage & raw YAML</li>
-      <li><code>GET /api/checkpoints?job_id=...</code> — inspect CAS version & offsets</li>
-      <li><code>GET /api/checkpoints/all</code> — list all persisted checkpoints</li>
-      <li><code>GET /api/metrics</code> — parsed & raw Prometheus metrics snapshot</li>
-      <li><code>POST /api/dry-run</code> — safe config/transform dry-run check</li>
-    </ul>
+  <header>
+    <div class="brand"><span class="dot"></span>mini-marmaray Studio</div>
+    <div style="display:flex;gap:0.5rem;align-items:center;">
+      <span id="validation-pill" class="badge">validation: pending</span>
+      <button class="btn" id="btn-refresh">Refresh</button>
+    </div>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi">
+      <div class="kpi-label">Pipelines</div>
+      <div class="kpi-val" id="kpi-pipelines">0</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Transforms</div>
+      <div class="kpi-val" id="kpi-transforms">0</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">DLQ Enabled</div>
+      <div class="kpi-val" id="kpi-dlq">0</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Lakehouse Sinks</div>
+      <div class="kpi-val" id="kpi-sinks">0</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Latest CAS Version</div>
+      <div class="kpi-val" id="kpi-cas">0</div>
+    </div>
+  </section>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="search-wrap">
+        <input id="search" type="search" placeholder="Filter by job_id, engine, file..." />
+      </div>
+      <div class="job-list" id="job-list"></div>
+    </aside>
+
+    <main class="workspace">
+      <div class="toolbar">
+        <div class="tabs">
+          <button class="tab active" data-tab="dag">DAG Lineage</button>
+          <button class="tab" data-tab="yaml">YAML</button>
+          <button class="tab" data-tab="checkpoints">Checkpoints</button>
+          <button class="tab" data-tab="metrics">Metrics</button>
+        </div>
+        <div style="display:flex;gap:0.35rem;">
+          <button class="btn" id="zoom-in">+</button>
+          <button class="btn" id="zoom-out">-</button>
+          <button class="btn" id="zoom-reset">Reset</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap pane active" id="pane-dag" style="padding:0;">
+        <svg id="dag-svg" viewBox="0 0 1200 520">
+          <g id="dag-viewport"></g>
+        </svg>
+      </div>
+      <div class="pane" id="pane-yaml"><pre id="yaml-view">Select a pipeline...</pre></div>
+      <div class="pane" id="pane-checkpoints">
+        <table>
+          <thead>
+            <tr>
+              <th>Job ID</th>
+              <th>CAS Version</th>
+              <th>Partitions</th>
+              <th>Offsets</th>
+            </tr>
+          </thead>
+          <tbody id="cp-tbody"></tbody>
+        </table>
+      </div>
+      <div class="pane" id="pane-metrics"><pre id="metrics-view">Loading metrics...</pre></div>
+    </main>
+
+    <aside class="drawer">
+      <div style="font-weight:700;font-size:0.95rem;">Inspector</div>
+      <div class="kv">Selected Node<strong id="insp-title">None</strong></div>
+      <div class="kv">Type<strong id="insp-type">-</strong></div>
+      <div class="kv">Lineage / Predicate<strong id="insp-sub">-</strong></div>
+      <div class="kv">Validation<strong id="insp-val">-</strong></div>
+      <div>
+        <div class="kpi-label" style="margin-bottom:0.35rem;">Node Metadata</div>
+        <pre id="insp-meta">{}</pre>
+      </div>
+    </aside>
   </div>
-  <div class="card">
-    <h2>Configs</h2>
-    <pre id="configs">Loading...</pre>
-  </div>
+
   <script>
-    fetch('/api/configs').then(r => r.json()).then(d => {
-      document.getElementById('configs').textContent = JSON.stringify(d, null, 2);
+    const state = {
+      configs: [],
+      filtered: [],
+      selectedFile: null,
+      dag: null,
+      selectedNodeId: null,
+      checkpoints: [],
+      pan: { x: 40, y: 80, scale: 1 },
+      drag: null,
+    };
+
+    const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;',
+    }[c]));
+
+    function setTab(name) {
+      document.querySelectorAll('.tab').forEach(b =>
+        b.classList.toggle('active', b.dataset.tab === name)
+      );
+      document.querySelectorAll('.pane').forEach(p =>
+        p.classList.toggle('active', p.id === `pane-${name}`)
+      );
+    }
+
+    document.querySelectorAll('.tab').forEach(btn =>
+      btn.addEventListener('click', () => setTab(btn.dataset.tab))
+    );
+
+    function renderSidebar() {
+      const q = document.getElementById('search').value.trim().toLowerCase();
+      state.filtered = state.configs.filter(c =>
+        !q || [c.job_id, c.engine, c.file].some(v =>
+          String(v || '').toLowerCase().includes(q)
+        )
+      );
+      const list = document.getElementById('job-list');
+      list.innerHTML = state.filtered.map(c => `
+        <button class="job-item ${c.file === state.selectedFile ? 'active' : ''}"
+          data-file="${escapeHtml(c.file)}">
+          <div class="job-title">${escapeHtml(c.job_id)}</div>
+          <div class="job-meta">
+            <span class="badge">${escapeHtml(c.engine)}</span>
+            <span class="badge">${c.transform_count} tx</span>
+            ${c.has_dlq ? '<span class="badge">dlq</span>' : ''}
+            ${c.has_sink ? '<span class="badge">sink</span>' : ''}
+          </div>
+        </button>
+      `).join('') || '<div class="kv" style="padding:0.75rem;">No matching configs</div>';
+
+      list.querySelectorAll('.job-item').forEach(el => {
+        el.addEventListener('click', () => selectConfig(el.dataset.file));
+      });
+    }
+
+    function applyTransform() {
+      const g = document.getElementById('dag-viewport');
+      g.setAttribute(
+        'transform',
+        `translate(${state.pan.x}, ${state.pan.y}) scale(${state.pan.scale})`
+      );
+    }
+
+    function renderDag() {
+      const g = document.getElementById('dag-viewport');
+      const dag = state.dag;
+      if (!dag || !dag.nodes) {
+        g.innerHTML = '';
+        return;
+      }
+      const spacingX = 230;
+      const boxW = 185;
+      const boxH = 78;
+      const pos = {};
+      dag.nodes.forEach((n, i) => {
+        pos[n.id] = { x: i * spacingX, y: (i % 2 === 0 ? 0 : 28) };
+      });
+
+      const edgeSvg = (dag.edges || []).map(e => {
+        const a = pos[e.source];
+        const b = pos[e.target];
+        if (!a || !b) return '';
+        const x1 = a.x + boxW;
+        const y1 = a.y + boxH / 2;
+        const x2 = b.x;
+        const y2 = b.y + boxH / 2;
+        const mx = (x1 + x2) / 2;
+        const edgeClass = e.kind === 'checkpoint' ? 'edge-line checkpoint' : 'edge-line';
+        return (
+          `<path class="${edgeClass}" d="M ${x1} ${y1} C ` +
+          `${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}" />`
+        );
+      }).join('');
+
+      const nodeSvg = dag.nodes.map(n => {
+        const p = pos[n.id];
+        const sel = n.id === state.selectedNodeId ? 'selected' : '';
+        const typeLabel = escapeHtml(n.type.toUpperCase());
+        const nodeType = escapeHtml(n.type);
+        const nodeId = escapeHtml(n.id);
+        const label = escapeHtml(n.label);
+        const subtitle = escapeHtml((n.subtitle || '').slice(0, 26));
+        return `
+          <g class="dag-node" data-id="${nodeId}"
+            transform="translate(${p.x}, ${p.y})" style="cursor:pointer;">
+            <rect class="node-box node-type-${nodeType} ${sel}"
+              width="${boxW}" height="${boxH}" rx="10" />
+            <text x="12" y="22" fill="#94a3b8" font-size="11"
+              font-weight="600">${typeLabel}</text>
+            <text x="12" y="42" fill="#f8fafc" font-size="13"
+              font-weight="700">${label}</text>
+            <text x="12" y="62" fill="#7dd3fc" font-size="11">${subtitle}</text>
+          </g>
+        `;
+      }).join('');
+
+      g.innerHTML = edgeSvg + nodeSvg;
+      applyTransform();
+
+      g.querySelectorAll('.dag-node').forEach(el => {
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const node = dag.nodes.find(n => n.id === el.dataset.id);
+          if (node) inspectNode(node);
+        });
+      });
+    }
+
+    function inspectNode(node) {
+      state.selectedNodeId = node.id;
+      document.getElementById('insp-title').textContent = node.label;
+      document.getElementById('insp-type').textContent = node.type;
+      document.getElementById('insp-sub').textContent = node.subtitle || '-';
+      document.getElementById('insp-meta').textContent = JSON.stringify(
+        node.metadata || {},
+        null,
+        2
+      );
+      renderDag();
+    }
+
+    async function selectConfig(file) {
+      state.selectedFile = file;
+      state.selectedNodeId = null;
+      renderSidebar();
+
+      const [dagRes, valRes] = await Promise.all([
+        fetch(`/api/dag?path=${encodeURIComponent(file)}`),
+        fetch(`/api/validate?path=${encodeURIComponent(file)}`),
+      ]);
+      const pill = document.getElementById('validation-pill');
+      const inspVal = document.getElementById('insp-val');
+
+      if (valRes.ok) {
+        const v = await valRes.json();
+        pill.textContent = `validation: ${v.valid ? 'valid' : 'invalid'}`;
+        pill.className = 'badge status-ok';
+        inspVal.textContent = 'VALID';
+        inspVal.className = 'status-ok';
+      } else {
+        pill.textContent = 'validation: error';
+        pill.className = 'badge status-err';
+        inspVal.textContent = 'ERROR';
+        inspVal.className = 'status-err';
+      }
+
+      if (dagRes.ok) {
+        state.dag = await dagRes.json();
+        document.getElementById('yaml-view').textContent = state.dag.raw_yaml || '';
+        renderDag();
+        if (state.dag.nodes && state.dag.nodes.length) inspectNode(state.dag.nodes[0]);
+      }
+    }
+
+    async function refreshAll() {
+      const [cfgRes, cpRes, mRes] = await Promise.all([
+        fetch('/api/configs'),
+        fetch('/api/checkpoints/all'),
+        fetch('/api/metrics'),
+      ]);
+      state.configs = cfgRes.ok ? await cfgRes.json() : [];
+      const cpData = cpRes.ok ? await cpRes.json() : { checkpoints: [] };
+      state.checkpoints = cpData.checkpoints || [];
+      const mData = mRes.ok ? await mRes.json() : { raw: '' };
+
+      document.getElementById('kpi-pipelines').textContent = state.configs.length;
+      document.getElementById('kpi-transforms').textContent =
+        state.configs.reduce((acc, c) => acc + (c.transform_count || 0), 0);
+      document.getElementById('kpi-dlq').textContent =
+        state.configs.filter(c => c.has_dlq).length;
+      document.getElementById('kpi-sinks').textContent =
+        state.configs.filter(c => c.has_sink).length;
+      const maxVer = state.checkpoints.reduce((m, c) => Math.max(m, c.version || 0), 0);
+      document.getElementById('kpi-cas').textContent = maxVer;
+
+      document.getElementById('cp-tbody').innerHTML = state.checkpoints.map(c => `
+        <tr>
+          <td>${escapeHtml(c.job_id)}</td>
+          <td>${c.version}</td>
+          <td>${c.partition_count}</td>
+          <td><code>${escapeHtml(JSON.stringify(c.offsets || {}))}</code></td>
+        </tr>
+      `).join('') || '<tr><td colspan="4">No checkpoints discovered</td></tr>';
+
+      document.getElementById('metrics-view').textContent =
+        mData.raw || 'No Prometheus metrics snapshot found.';
+
+      renderSidebar();
+      if (state.configs.length) {
+        const target = state.configs.some(c => c.file === state.selectedFile)
+          ? state.selectedFile
+          : state.configs[0].file;
+        await selectConfig(target);
+      }
+    }
+
+    const svgEl = document.getElementById('dag-svg');
+    svgEl.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.dag-node')) return;
+      state.drag = { x: e.clientX - state.pan.x, y: e.clientY - state.pan.y };
+      svgEl.classList.add('dragging');
     });
+    window.addEventListener('mousemove', (e) => {
+      if (!state.drag) return;
+      state.pan.x = e.clientX - state.drag.x;
+      state.pan.y = e.clientY - state.drag.y;
+      applyTransform();
+    });
+    window.addEventListener('mouseup', () => {
+      state.drag = null;
+      svgEl.classList.remove('dragging');
+    });
+    document.getElementById('zoom-in').addEventListener('click', () => {
+      state.pan.scale = Math.min(2.2, state.pan.scale + 0.15);
+      applyTransform();
+    });
+    document.getElementById('zoom-out').addEventListener('click', () => {
+      state.pan.scale = Math.max(0.5, state.pan.scale - 0.15);
+      applyTransform();
+    });
+    document.getElementById('zoom-reset').addEventListener('click', () => {
+      state.pan = { x: 40, y: 80, scale: 1 };
+      applyTransform();
+    });
+    document.getElementById('search').addEventListener('input', renderSidebar);
+    document.getElementById('btn-refresh').addEventListener('click', refreshAll);
+
+    refreshAll();
   </script>
 </body>
 </html>
