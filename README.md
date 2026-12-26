@@ -147,6 +147,10 @@ Service connectors are written against client protocols, so you can test them wi
 
 `mini_marmaray.common.distributed` works on Spark DataFrames and is separate from `PipelineRunner`.
 
+### Architecture
+
+![mini-marmaray distributed architecture](assets/mini-marmaray-distributed-architecture.png)
+
 | Area | Module |
 | --- | --- |
 | Source, transform and sink contracts | `contract` |
