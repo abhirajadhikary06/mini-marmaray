@@ -425,3 +425,25 @@
 - Issue[#99](https://github.com/abhirajadhikary06/mini-marmaray/issues/99)
     
     Solution: Added a small browser dashboard (`marmaray-ui` ) to browse configs, check validation and view saved checkpoint state
+
+## UI/UX Enhancement
+
+- Issue[#100](https://github.com/abhirajadhikary06/mini-marmaray/issues/100)
+    
+    Solution: Taught `service.py` to turn a YAML pipeline into a step-by-step flow (`source` → `transforms` → `DLQ` → `sink` → `checkpoint` ) scan folders for checkpoints and parse Prometheus text into chatable numbers
+    
+- Issue[#101](https://github.com/abhirajadhikary06/mini-marmaray/issues/101)
+    
+    Solution: Added backend routes for graph, all checkpoint, metrics snapshot, and safe dry runs along with server side and client side errors
+    
+- Issue[#102](https://github.com/abhirajadhikary06/mini-marmaray/issues/102)
+    
+    Solution: Replaced the plain JSON dump with a dark UI featuring top counters, a searchable job list, a pan/zoom SVG pipeline diagram, and a side inspector drawer
+    
+- Issue[#103](https://github.com/abhirajadhikary06/mini-marmaray/issues/103)
+    
+    Solution: Upgraded the checkpoints view with per-partition offsets and versions, added a dry-run button and added Area/Line/Bar toggles for metric charts
+    
+- Issue[#104](https://github.com/abhirajadhikary06/mini-marmaray/issues/104)
+    
+    Solution: Added more automates tests (including edge cases and errors), verified lint/type/test checks and updated the Local Web UI docs
