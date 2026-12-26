@@ -302,3 +302,9 @@
     Problem: `CheckpointManager` lacked tests simulating real process restarts around the two riskiest failure points: crashing before sink commit and crashing after sink commit before saving the checkpoint
     
     Fix: Added `tests/unit/test_checkpoint_manager_restart.py`  using `FileMetadataManager` / `CheckpointManager` / `IdempotencyTracker` instances to verify no data loss on pre-commit failure and no silent duplicate write on post commit failure
+
+- Issue https://github.com/abhirajadhikary06/mini-marmaray/issues/65
+    
+    Problem: `JobManager.run()` could hang forever on a stuck job, had no clen stop hook between DAG stages, omitted `run_id` in logs and risked leaking secrets in errors or logs
+    
+    Fix: Added `run_id` correlation in logs, per-job timeouts via a single-worker `ThreadPoolExecutor` , graceful shutdown via `stop_event` / `request_shutdown()` (marking remaining nodes `SKIPPED` ) and regex/key redaction (`sanitize_log_text` , `is_sensitive_key` , `redact_mapping` )
