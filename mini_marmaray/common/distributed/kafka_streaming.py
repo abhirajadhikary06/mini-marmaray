@@ -14,6 +14,22 @@ StartingOffsets = Literal["earliest", "latest"]
 OutputMode = Literal["append", "update", "complete"]
 
 
+class StreamingQueryProtocol(Protocol):
+    """Minimal subset of ``pyspark.sql.streaming.StreamingQuery``."""
+
+    @property
+    def id(self) -> str: ...
+
+    @property
+    def isActive(self) -> bool: ...
+
+    def stop(self) -> None: ...
+
+    def awaitTermination(self, timeout: int | None = None) -> Any: ...
+
+    def exception(self) -> Any: ...
+
+
 class SparkStreamReaderProtocol(Protocol):
     """Minimal subset of ``pyspark.sql.streaming.DataStreamReader``."""
 
@@ -52,6 +68,12 @@ class KafkaStreamingConfig:
         if self.max_offsets_per_trigger is not None and self.max_offsets_per_trigger <= 0:
             raise ValueError("max_offsets_per_trigger must be positive")
 
+    def require_checkpoint_location(self) -> str:
+        """Return a validated non-empty checkpoint location or raise ``ValueError``."""
+        if not self.checkpoint_location or not self.checkpoint_location.strip():
+            raise ValueError("checkpoint_location is required for Kafka streaming writes")
+        return self.checkpoint_location.strip()
+
     def to_reader_options(self) -> dict[str, str]:
         """Return Spark Structured Streaming Kafka reader options."""
         options: dict[str, str] = {
@@ -67,12 +89,12 @@ class KafkaStreamingConfig:
 
     def to_writer_options(self) -> dict[str, str]:
         """Return Spark Structured Streaming Kafka writer options."""
+        checkpoint = self.require_checkpoint_location()
         options: dict[str, str] = {
             "kafka.bootstrap.servers": self.bootstrap_servers,
             "topic": self.topic,
+            "checkpointLocation": checkpoint,
         }
-        if self.checkpoint_location:
-            options["checkpointLocation"] = self.checkpoint_location
         options.update(self.extra_options)
         return options
 
@@ -99,12 +121,56 @@ class DistributedKafkaStreamingSink(IDistributedSink):
     """Writes streaming DataFrames to Kafka partitions with checkpointed offsets."""
 
     def __init__(self, config: KafkaStreamingConfig) -> None:
-        if not config.checkpoint_location:
-            raise ValueError("checkpoint_location is required for Kafka streaming writes")
+        config.require_checkpoint_location()
         self._config = config
+        self._query: StreamingQueryProtocol | None = None
 
-    def write(self, dataframe: DataFrame) -> None:
+    @property
+    def query(self) -> StreamingQueryProtocol | None:
+        """Return the most recently started Spark ``StreamingQuery`` handle, if any."""
+        return self._query
+
+    def _require_query(self) -> StreamingQueryProtocol:
+        if self._query is None:
+            raise RuntimeError("No Kafka streaming query has been started")
+        return self._query
+
+    def start_query(self, dataframe: DataFrame) -> StreamingQueryProtocol:
+        """Start the Spark Structured Streaming query and return its handle."""
         writer = dataframe.writeStream.format("kafka").outputMode(self._config.output_mode)
         for key, value in self._config.to_writer_options().items():
             writer = writer.option(key, value)
-        writer.start()
+        query = writer.start()
+        self._query = query
+        return query
+
+    def write(self, dataframe: DataFrame) -> None:
+        """Start the streaming sink query and retain the query handle."""
+        self.start_query(dataframe)
+
+    def status(self) -> dict[str, Any]:
+        """Return current lifecycle status for the active or last streaming query."""
+        query = self._require_query()
+        err = query.exception()
+        if err is not None:
+            state = "failed"
+        elif query.isActive:
+            state = "active"
+        else:
+            state = "stopped"
+        return {
+            "id": query.id,
+            "state": state,
+            "is_active": query.isActive,
+            "exception": err,
+        }
+
+    def stop(self) -> None:
+        """Stop the streaming query if one has been started."""
+        query = self._require_query()
+        query.stop()
+
+    def wait(self, timeout: int | None = None) -> Any:
+        """Wait for the streaming query to terminate (optionally with a timeout)."""
+        query = self._require_query()
+        return query.awaitTermination(timeout=timeout)
