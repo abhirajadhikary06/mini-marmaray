@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/marmaray-long.png" alt="mini-marmaray logo">
+  <img src="https://raw.githubusercontent.com/abhirajadhikary06/mini-marmaray/main/assets/marmaray-long.png" alt="mini-marmaray logo">
 </p>
 
 <h1 align="center">mini-marmaray</h1>
@@ -89,7 +89,7 @@ uv run --extra duckdb python examples/duckdb_pipeline_example.py
 ## How it works
 
 <p align="center">
-  <img src="assets/mini-marmaray-architecture(single-processor).png" alt="Sources flow through planning, processing, valid and error sinks, with retry and checkpoint handling" width="100%">
+  <img src="https://raw.githubusercontent.com/abhirajadhikary06/mini-marmaray/main/assets/mini-marmaray-architecture(single-processor).png" alt="Sources flow through planning, processing, valid and error sinks, with retry and checkpoint handling" width="100%">
 </p>
 
 `PipelineRunner` runs these stages in order:
@@ -149,7 +149,7 @@ Service connectors are written against client protocols, so you can test them wi
 
 ### Architecture
 
-![mini-marmaray distributed architecture](assets/mini-marmaray-distributed-architecture.png)
+![mini-marmaray distributed architecture](https://raw.githubusercontent.com/abhirajadhikary06/mini-marmaray/main/assets/mini-marmaray-distributed-architecture.png)
 
 | Area | Module |
 | --- | --- |
