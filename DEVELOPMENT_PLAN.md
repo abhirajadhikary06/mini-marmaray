@@ -340,73 +340,73 @@
 
 ## Enhancement for distributed architecture
 
-- Issue https://github.com/abhirajadhikary06/mini-marmaray/issues/85
+- Issue[#85](https://github.com/abhirajadhikary06/mini-marmaray/issues/85)
     
     Problem: Invalid or bad records could be dropped silently or routed without clear reason tracking and policy checks
     
     Fix: Enforce explicit quarantine rules and error reasons so rejected records land clearly in the DLQ path instead of disappearing
 
-- Issuehttps://github.com/abhirajadhikary06/mini-marmaray/issues/86
+- Issue[#86](https://github.com/abhirajadhikary06/mini-marmaray/issues/86)
     
     Problem: Lakehouse writes lacked consistent validation around table formats, keys, and merge/overwrite modes before hitting storage
     
     Fix: Centralized lakehouse configuration and write-mode checks so Delta, Iceberg, or Parquet skinks fail early on bad config
 
-- Issuehttps://github.com/abhirajadhikary06/mini-marmaray/issues/87
+- Issue[#87](https://github.com/abhirajadhikary06/mini-marmaray/issues/87)
     
     Problem: `DistributedKafkaStreamingSink.write()` started a Spark stream and threw away the returned query handle, making it impossible to check status, stop cleanly, wait on completion, or inspect failures and missing checkpoint locations weren’t surfaced clearly enough
     
     Fix: Retain and return the Spark `StreamingQuery` handle add `status()` , `stop()` and `wait()` helpers, tighten `checkpoint_location` validation and test stopped and failed queries
 
-- Issuehttps://github.com/abhirajadhikary06/mini-marmaray/issues/88
+- Issue[#88](https://github.com/abhirajadhikary06/mini-marmaray/issues/88)
     
     Problem: Multiple processes updating file-backed checkpoints could race on temp files, clobber writes or leave broken `.tmp` files behind if a save crashed mid-way
     
     Fix: Guard reads and compare-and-swap writes with per-key file locks (`flock` ), write to unique temp files with `fsync` plus atomic `os.replace` , clean up failed temp files and add multi-process and interrupted-save tests
 
-- Issuehttps://github.com/abhirajadhikary06/mini-marmaray/issues/89
+- Issue[#89](https://github.com/abhirajadhikary06/mini-marmaray/issues/89)
     
     Problem: Raw label values containing quotes, backslashes or newlines could break Prometheus exposition syntax or inject extra metric lines
     
     Fix: Escape `\` , `"` , `\n`  in stage and partition label values before formatting and test special characters
 
-- Issuehttps://github.com/abhirajadhikary06/mini-marmaray/issues/90
+- Issue[#90](https://github.com/abhirajadhikary06/mini-marmaray/issues/90)
     
     Problem: Observability only formatted text or JSON payloads couldn’t ship metrics to Prometheus or OpenTelemetry without forcing heavy SDKs on everyone
     
     Fix: Keep the text/JSON formatters intact, declare optional `prometheus` and `otel` extras in `pyproject.toml` , and add lazy-loaded exporters with clear install errors when missing
 
-- Issuehttps://github.com/abhirajadhikary06/mini-marmaray/issues/91
+- Issue[#91](https://github.com/abhirajadhikary06/mini-marmaray/issues/91)
     
     Problem: UDF transforms lacked a clear split between scalar and Pandas/Arrow UDFs, didn’t catch bad/duplicate columns or non-callable UDFs and lacked Spark execution tests
     
     Fix: Add `ScalarUDFTransform` , expand `ArrowUDFTransform` with `UDFSpec` and input/ouptut validation (including null checks) and add Spark integration tests
 
-- Issuehttps://github.com/abhirajadhikary06/mini-marmaray/issues/92
+- Issue[#92](https://github.com/abhirajadhikary06/mini-marmaray/issues/92)
     
     Problem: Database, keysapce, table, partition and DataFrame column names passed into bulk loaders weren’t strictly checked against injection or invalid characters
     
     Fix: Validate identifiers and reject duplicate partition columns before writing with unit tests covering invalid names
 
-- Issuehttps://github.com/abhirajadhikary06/mini-marmaray/issues/93
+- Issue[#93](https://github.com/abhirajadhikary06/mini-marmaray/issues/93)
     
     Problem: There was no end-to-end check for read, transform, quarantine, write and checkpoint recovery after failed write and putting external/runtime tests in unit runs would slow or break them
     
     Fix: Add a gated integration test under `tests/integration/test_distributed_pipeline.py` and write it into CI separately from unit test
 
-- Issuehttps://github.com/abhirajadhikary06/mini-marmaray/issues/94
+- Issue[#94](https://github.com/abhirajadhikary06/mini-marmaray/issues/94)
     
     Problem: `10GB` , `100GB` , `1TB` runs lacked repeatable commands, consolidated comparisons and clear separation between measured and estimated numbers
     
     Fix: Add `benchmarks/run_phase8_benchmarks.py` writing a single JSON and Markdown summary in `artifacts/benchamarks/` with explicit `mode` labels
 
-- Issuehttps://github.com/abhirajadhikary06/mini-marmaray/issues/95
+- Issue[#95](https://github.com/abhirajadhikary06/mini-marmaray/issues/95)
     
     Problem: Contributors has no single runnable example showing input, transforms, DLQ routing, lakehouse sink setup, checkpoints and metrics together
     
     Fix: Add `examples/distirbuted_pipeline_example.py` (with a fallable when PySpark isn’t installed) and document local usage in `README.md`
 
-- Issuehttps://github.com/abhirajadhikary06/mini-marmaray/issues/96
+- Issue[#96](https://github.com/abhirajadhikary06/mini-marmaray/issues/96)
     
     Problem: Pull requests and CI runs didn’t execute a Spark pipeline smoke check, run a short benchmark check or upload benchmark artifacts for inspeaction
     
