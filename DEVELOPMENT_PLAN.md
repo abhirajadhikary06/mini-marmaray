@@ -411,3 +411,9 @@
     Problem: Pull requests and CI runs didn’t execute a Spark pipeline smoke check, run a short benchmark check or upload benchmark artifacts for inspeaction
     
     Fix: Add a smoke check, a short `10GB` benchmark step and `actions/upload-arctifact` to `.github/workflows/pr-checks.yml` and `.github/workflows/ci.yml`
+
+## User Facing Solutions (PythonSDK, yaml - CLI, WebUI)
+
+- Issue[#97](https://github.com/abhirajadhikary06/mini-marmaray/issues/97)
+    
+    Solution: Gave users a clean Python class (`DistributedPipeline` ) and result object (`PipelineResult` ) to run Spark transforms, track valid/bad rows, save checkpoints, and get metrics without wiring low-lwvel pieces by hand
