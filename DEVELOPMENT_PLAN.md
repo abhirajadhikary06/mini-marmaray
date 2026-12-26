@@ -345,3 +345,9 @@
     Problem: Invalid or bad records could be dropped silently or routed without clear reason tracking and policy checks
     
     Fix: Enforce explicit quarantine rules and error reasons so rejected records land clearly in the DLQ path instead of disappearing
+
+- Issuehttps://github.com/abhirajadhikary06/mini-marmaray/issues/86
+    
+    Problem: Lakehouse writes lacked consistent validation around table formats, keys, and merge/overwrite modes before hitting storage
+    
+    Fix: Centralized lakehouse configuration and write-mode checks so Delta, Iceberg, or Parquet skinks fail early on bad config
