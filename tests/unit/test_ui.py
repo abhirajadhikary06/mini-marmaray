@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -29,6 +30,13 @@ def test_ui_routes_and_checkpoints(tmp_path: Path) -> None:
     mgr.commit_partition(job_id="ui_job", partition="p0", offset=12, expected_version=cur.version)
 
     client = TestClient(create_app(config_dir=cfg_dir, checkpoint_dir=cp_dir))
+
+    page = client.get("/")
+    assert page.status_code == 200
+    assert all(
+        control in page.text
+        for control in ('id="dag-svg"', 'id="btn-dry-run"', 'id="metrics-chart"', 'id="cp-tbody"')
+    )
 
     assert client.get("/api/health").json() == {"status": "ok"}
     configs = client.get("/api/configs").json()
@@ -99,12 +107,20 @@ def test_list_checkpoints_and_parse_prometheus_metrics(tmp_path: Path) -> None:
         offset=42,
         expected_version=cur.version,
     )
+    cur = mgr.load("orders_etl")
+    mgr.commit_partition(
+        job_id="orders_etl",
+        partition="p1",
+        offset=84,
+        expected_version=cur.version,
+    )
 
     listed = list_checkpoints(cp_dir)
     assert len(listed) == 1
     assert listed[0]["job_id"] == "orders_etl"
-    assert listed[0]["version"] == 1
-    assert listed[0]["offsets"] == {"p0": 42}
+    assert listed[0]["version"] == 2
+    assert listed[0]["partition_count"] == 2
+    assert listed[0]["offsets"] == {"p0": 42, "p1": 84}
 
     sample_metrics = """
 # HELP marmaray_stage_rows_processed Total rows processed per stage.
@@ -137,9 +153,16 @@ transforms:
 dlq:
   valid_condition: "amount > 0"
   error_reason: non_positive_amount
+sink:
+  table_path: artifacts/orders
+  table_format: delta
+  write_mode: append
+checkpoint_dir: .marmaray/checkpoints
 """,
         encoding="utf-8",
     )
+    minimal = cfg_dir / "minimal.yml"
+    minimal.write_text("job_id: minimal_ui\nengine: local\n", encoding="utf-8")
 
     cp_dir = tmp_path / "cp"
     cp_dir.mkdir()
@@ -161,7 +184,17 @@ dlq:
     dag_resp = client.get("/api/dag", params={"path": "orders.yml"})
     assert dag_resp.status_code == 200
     assert dag_resp.json()["job_id"] == "orders_ui"
-    assert any(n["type"] == "dlq" for n in dag_resp.json()["nodes"])
+    assert [node["type"] for node in dag_resp.json()["nodes"]] == [
+        "source",
+        "transform",
+        "dlq",
+        "sink",
+        "checkpoint",
+    ]
+
+    minimal_dag = client.get("/api/dag", params={"path": "minimal.yml"})
+    assert minimal_dag.status_code == 200
+    assert [node["type"] for node in minimal_dag.json()["nodes"]] == ["source", "checkpoint"]
 
     all_cp = client.get("/api/checkpoints/all")
     assert all_cp.status_code == 200
@@ -178,10 +211,139 @@ dlq:
     )
     assert dry_resp.status_code == 200
     assert dry_resp.json()["sink_writes_performed"] is False
+    assert dry_resp.json()["checkpoint_mutated"] is False
+    assert dry_resp.json()["transform_count"] == 1
     assert dry_resp.json()["source_exists"] is False
 
     missing_resp = client.get("/api/dag", params={"path": "does_not_exist.yml"})
     assert missing_resp.status_code == 404
+    dag_escape_resp = client.get("/api/dag", params={"path": "../outside.yml"})
+    assert dag_escape_resp.status_code == 400
 
     escape_resp = client.get("/api/validate", params={"path": "../outside.yml"})
     assert escape_resp.status_code == 400
+
+
+def test_checkpoints_all_empty_and_multi_partition_offsets(tmp_path: Path) -> None:
+    cfg_dir = tmp_path / "configs"
+    cfg_dir.mkdir()
+    cp_dir = tmp_path / "checkpoints"
+    client = TestClient(create_app(config_dir=cfg_dir, checkpoint_dir=cp_dir))
+
+    empty = client.get("/api/checkpoints/all")
+    assert empty.status_code == 200
+    assert empty.json() == {"count": 0, "checkpoints": []}
+
+    mgr = PartitionCheckpointManager(LocalAtomicFileStateStore(cp_dir))
+    current = mgr.load("orders")
+    mgr.commit_partition(
+        job_id="orders",
+        partition="p0",
+        offset=0,
+        expected_version=current.version,
+    )
+    current = mgr.load("orders")
+    mgr.commit_partition(
+        job_id="orders",
+        partition="p1",
+        offset=25,
+        expected_version=current.version,
+    )
+
+    populated = client.get("/api/checkpoints/all")
+    assert populated.status_code == 200
+    assert populated.json() == {
+        "count": 1,
+        "checkpoints": [
+            {
+                "job_id": "orders",
+                "version": 2,
+                "offsets": {"p0": 0, "p1": 25},
+                "partition_count": 2,
+                "source_file": "checkpoint_orders.json",
+            }
+        ],
+    }
+
+
+def test_metrics_route_handles_missing_empty_prom_and_json_sidecars(tmp_path: Path) -> None:
+    cfg_dir = tmp_path / "configs"
+    cfg_dir.mkdir()
+    cp_dir = tmp_path / "checkpoints"
+    client = TestClient(create_app(config_dir=cfg_dir, checkpoint_dir=cp_dir))
+
+    missing = client.get("/api/metrics")
+    assert missing.status_code == 200
+    assert missing.json()["has_data"] is False
+    assert missing.json()["raw"] == ""
+
+    cp_dir.mkdir()
+    metrics_file = cp_dir / "snapshot.prom"
+    metrics_file.write_text("", encoding="utf-8")
+    empty = client.get("/api/metrics")
+    assert empty.status_code == 200
+    assert empty.json()["has_data"] is False
+
+    prom_text = 'marmaray_partition_lag_records{job_id="orders",partition="p0"} 3\n'
+    metrics_file.write_text(prom_text, encoding="utf-8")
+    prom_snapshot = client.get("/api/metrics").json()
+    assert prom_snapshot["has_data"] is True
+    assert prom_snapshot["raw"] == prom_text
+    assert prom_snapshot["series"]["partition"][0]["value"] == 3
+
+    json_cp_dir = tmp_path / "json-checkpoints"
+    json_cp_dir.mkdir()
+    (json_cp_dir / "snapshot.json").write_text(
+        json.dumps({"prometheus_metrics": prom_text}),
+        encoding="utf-8",
+    )
+    json_client = TestClient(create_app(config_dir=cfg_dir, checkpoint_dir=json_cp_dir))
+    json_snapshot = json_client.get("/api/metrics").json()
+    assert json_snapshot["has_data"] is True
+    assert json_snapshot["raw"] == prom_text
+    assert json_snapshot["series"]["partition"][0]["value"] == 3
+
+
+def test_dry_run_checks_existing_and_missing_source_files(tmp_path: Path) -> None:
+    cfg_dir = tmp_path / "configs"
+    cfg_dir.mkdir()
+    existing_source = tmp_path / "existing.jsonl"
+    existing_source.write_text('{"order_id": 1}\n', encoding="utf-8")
+    missing_source = tmp_path / "missing.jsonl"
+
+    for name, job_id, source_path in (
+        ("existing.yml", "existing_source", existing_source),
+        ("missing.yml", "missing_source", missing_source),
+    ):
+        (cfg_dir / name).write_text(
+            f"""
+job_id: {job_id}
+engine: spark
+source:
+  path: {json.dumps(str(source_path))}
+  format: json
+transforms:
+  - type: filter
+    condition: "order_id > 0"
+sink:
+  table_path: artifacts/orders
+  table_format: delta
+  write_mode: append
+""",
+            encoding="utf-8",
+        )
+
+    client = TestClient(create_app(config_dir=cfg_dir, checkpoint_dir=tmp_path / "cp"))
+    for filename, expected_source_exists in (
+        ("existing.yml", True),
+        ("missing.yml", False),
+    ):
+        response = client.post(
+            "/api/dry-run",
+            json={"path": filename, "check_source": True},
+        )
+        assert response.status_code == 200
+        assert response.json()["source_exists"] is expected_source_exists
+        assert response.json()["sink_writes_performed"] is False
+        assert response.json()["checkpoint_mutated"] is False
+        assert response.json()["transform_count"] == 1

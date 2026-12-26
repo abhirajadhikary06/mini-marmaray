@@ -133,11 +133,17 @@ uv sync --extra ui
 uv run marmaray ui
 ```
 
-Open [http://127.0.0.1:8080](http://127.0.0.1:8080). The home page lists YAML configs and describes these JSON endpoints:
+Open [http://127.0.0.1:8080](http://127.0.0.1:8080) to use the Studio UI. It includes an interactive SVG DAG lineage view with an inspector drawer, a per-partition checkpoint table with CAS version and lag badges, a dry-run trigger, and Area/Line/Bar Prometheus metric charts.
+
+The UI also exposes these JSON endpoints:
 
 - `GET /api/configs` lists configs in the configured directory.
 - `GET /api/validate?path=pipeline.yml` validates a config relative to that directory.
+- `GET /api/dag?path=pipeline.yml` returns the pipeline DAG and raw YAML.
 - `GET /api/checkpoints?job_id=orders_etl_v1` reads checkpoint state.
+- `GET /api/checkpoints/all` lists all discovered checkpoint states.
+- `GET /api/metrics` returns raw Prometheus snapshots and parsed metric series.
+- `POST /api/dry-run` validates a pipeline without writing to its sink or checkpoint. Send JSON such as `{"path":"pipeline.yml","check_source":true}`.
 
 Change the config and checkpoint directories with `--config-dir` and `--checkpoint-dir`.
 
