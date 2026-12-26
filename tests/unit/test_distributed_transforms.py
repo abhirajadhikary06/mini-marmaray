@@ -12,6 +12,7 @@ from mini_marmaray.common.distributed import (
     FilterExprTransform,
     NativeColumnTransform,
     RenameColumnsTransform,
+    ScalarUDFTransform,
     SelectColumnsTransform,
     TransformPipeline,
 )
@@ -73,3 +74,55 @@ def test_transform_validation_errors() -> None:
         NativeColumnTransform("", lambda: "x")  # type: ignore[return-value]
     with pytest.raises(ValueError, match="input_columns must be non-empty"):
         ArrowUDFTransform("out", [], lambda x: x)
+
+
+def test_udf_input_validation_errors() -> None:
+    with pytest.raises(ValueError, match="Duplicate input column"):
+        ArrowUDFTransform("out", ["a", "a"], lambda x: x)
+    with pytest.raises(ValueError, match="input_columns entry must be non-empty"):
+        ArrowUDFTransform("out", [" "], lambda x: x)
+    with pytest.raises(TypeError, match="udf must be callable"):
+        ArrowUDFTransform("out", ["a"], "not_callable")  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="Missing required input columns"):
+        ArrowUDFTransform("out", ["missing"], lambda x: x).transform(
+            FakeDataFrame(columns=["id"])  # type: ignore[arg-type]
+        )
+
+
+def test_scalar_and_arrow_udf_spark_integration() -> None:
+    pyspark_sql = pytest.importorskip("pyspark.sql")
+    pd = pytest.importorskip("pandas")
+    F = pyspark_sql.functions
+    T = pyspark_sql.types
+
+    spark = (
+        pyspark_sql.SparkSession.builder.master("local[1]")
+        .appName("test-distributed-transforms")
+        .getOrCreate()
+    )
+    try:
+        df = spark.createDataFrame([(1, "alice"), (2, "bob")], ["id", "name"])
+
+        scalar_step = ScalarUDFTransform(
+            output_column="greeting",
+            input_columns=["name"],
+            udf=lambda name: f"hi_{name}",
+            return_type=T.StringType(),
+            allow_null_output=False,
+        )
+        arrow_step = ArrowUDFTransform(
+            output_column="name_upper",
+            input_columns=["name"],
+            udf=lambda s: s.str.upper(),
+            return_type=T.StringType(),
+            kind="pandas_arrow",
+            allow_null_output=False,
+        )
+
+        out = TransformPipeline([scalar_step, arrow_step]).transform(df)
+        rows = sorted((r["id"], r["greeting"], r["name_upper"]) for r in out.collect())
+        assert rows == [(1, "hi_alice", "ALICE"), (2, "hi_bob", "BOB")]
+        assert pd is not None
+        assert F is not None
+    finally:
+        spark.stop()
