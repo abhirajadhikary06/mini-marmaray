@@ -175,6 +175,8 @@ _HTML = """<!doctype html>
       cursor: pointer;
     }
     .tab.active { border-color: var(--accent); color: var(--accent); }
+    .chart-type.active { border-color: var(--accent); color: var(--accent); }
+    .btn:disabled { cursor: wait; opacity: 0.55; }
     .canvas-wrap {
       position: relative;
       flex: 1;
@@ -205,6 +207,50 @@ _HTML = """<!doctype html>
       overflow: auto;
       color: #cbd5e1;
     }
+    .metrics-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+    .metrics-controls { display: flex; align-items: center; gap: 0.35rem; }
+    .metrics-filter {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.35rem 0.55rem;
+      font-size: 0.8rem;
+    }
+    #metrics-chart {
+      display: block;
+      width: 100%;
+      min-height: 190px;
+      margin-bottom: 0.75rem;
+      background: #05080f;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .lag-pill {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 0.15rem 0.5rem;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .lag-pill.ok { color: #86efac; background: rgba(34, 197, 94, 0.12); }
+    .lag-pill.lagged { color: #fcd34d; background: rgba(245, 158, 11, 0.14); }
+    .dry-run-status {
+      padding: 0.6rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--panel-2);
+    }
+    .dry-run-status:empty { display: none; }
+    .dry-run-details { margin-top: 0.35rem; line-height: 1.7; }
+    .dry-run-details strong { color: var(--text); }
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
     th, td { border-bottom: 1px solid var(--border); padding: 0.5rem 0.6rem; text-align: left; }
     th { color: var(--muted); font-weight: 600; }
@@ -272,6 +318,10 @@ _HTML = """<!doctype html>
           <button class="tab" data-tab="metrics">Metrics</button>
         </div>
         <div style="display:flex;gap:0.35rem;">
+          <button class="btn" id="btn-dry-run">Dry Run</button>
+          <label style="font-size:0.78rem;color:var(--muted);">
+            <input type="checkbox" id="chk-source" checked /> check source
+          </label>
           <button class="btn" id="zoom-in">+</button>
           <button class="btn" id="zoom-out">-</button>
           <button class="btn" id="zoom-reset">Reset</button>
@@ -289,19 +339,42 @@ _HTML = """<!doctype html>
           <thead>
             <tr>
               <th>Job ID</th>
+              <th>Partition</th>
+              <th>Offset</th>
               <th>CAS Version</th>
-              <th>Partitions</th>
-              <th>Offsets</th>
+              <th>Lag</th>
             </tr>
           </thead>
-          <tbody id="cp-tbody"></tbody>
+          <tbody id="cp-tbody">
+            <tr><td colspan="5">No checkpoints discovered</td></tr>
+          </tbody>
         </table>
       </div>
-      <div class="pane" id="pane-metrics"><pre id="metrics-view">Loading metrics...</pre></div>
+      <div class="pane" id="pane-metrics">
+        <div class="metrics-toolbar">
+          <div class="metrics-controls" role="group" aria-label="Chart type">
+            <button class="btn chart-type active" data-chart-type="area">Area</button>
+            <button class="btn chart-type" data-chart-type="line">Line</button>
+            <button class="btn chart-type" data-chart-type="bar">Bar</button>
+          </div>
+          <label class="metrics-controls">
+            Metric group
+            <select class="metrics-filter" id="metrics-filter">
+              <option value="all">All</option>
+              <option value="stage">marmaray_stage_*</option>
+              <option value="partition">marmaray_partition_*</option>
+            </select>
+          </label>
+        </div>
+        <svg id="metrics-chart" viewBox="0 0 720 190" role="img"
+          aria-label="Prometheus metrics chart" preserveAspectRatio="none"></svg>
+        <pre id="metrics-view">Loading metrics...</pre>
+      </div>
     </main>
 
     <aside class="drawer">
       <div style="font-weight:700;font-size:0.95rem;">Inspector</div>
+      <div class="kv dry-run-status" id="dry-run-status" role="status" aria-live="polite"></div>
       <div class="kv">Selected Node<strong id="insp-title">None</strong></div>
       <div class="kv">Type<strong id="insp-type">-</strong></div>
       <div class="kv">Lineage / Predicate<strong id="insp-sub">-</strong></div>
@@ -321,6 +394,9 @@ _HTML = """<!doctype html>
       dag: null,
       selectedNodeId: null,
       checkpoints: [],
+      metrics: null,
+      metricsFilter: 'all',
+      chartType: 'area',
       pan: { x: 40, y: 80, scale: 1 },
       drag: null,
     };
@@ -458,6 +534,163 @@ _HTML = """<!doctype html>
       renderDag();
     }
 
+    function renderCheckpoints() {
+      const tbody = document.getElementById('cp-tbody');
+      const rows = [];
+      state.checkpoints.forEach(checkpoint => {
+        const offsets = checkpoint.offsets && typeof checkpoint.offsets === 'object'
+          ? Object.entries(checkpoint.offsets)
+          : [];
+        const partitionCount = Number(checkpoint.partition_count ?? offsets.length);
+        const partitions = offsets.length ? offsets : [['-', null]];
+        partitions.forEach(([partition, offset]) => {
+          const lagged = partitionCount === 0 || Number(offset) === 0;
+          const lagClass = lagged ? 'lagged' : 'ok';
+          const lagText = lagged ? 'lagged' : 'ok';
+          rows.push(`
+            <tr>
+              <td>${escapeHtml(checkpoint.job_id)}</td>
+              <td>${escapeHtml(partition)}</td>
+              <td>${offset === null ? '-' : escapeHtml(offset)}</td>
+              <td><span class="badge">CAS v${escapeHtml(checkpoint.version)}</span></td>
+              <td><span class="lag-pill ${lagClass}">${lagText}</span></td>
+            </tr>
+          `);
+        });
+      });
+      tbody.innerHTML = rows.join('') ||
+        '<tr><td colspan="5">No checkpoints discovered</td></tr>';
+    }
+
+    function renderMetricsExplorer(metricsPayload) {
+      const rawEl = document.getElementById('metrics-view');
+      rawEl.textContent = metricsPayload?.raw || 'No Prometheus metrics snapshot found.';
+      document.querySelectorAll('.chart-type').forEach(button => {
+        button.classList.toggle('active', button.dataset.chartType === state.chartType);
+      });
+      renderMetricsChart(metricsPayload);
+    }
+
+    function renderMetricsChart(metricsPayload) {
+      const chartEl = document.getElementById('metrics-chart');
+      const series = metricsPayload?.series || {};
+      const mode = state.metricsFilter || 'all';
+      const stage = Array.isArray(series.stage) ? series.stage : [];
+      const partition = Array.isArray(series.partition) ? series.partition : [];
+      const rows = [
+        ...(mode === 'partition' ? [] : stage),
+        ...(mode === 'stage' ? [] : partition),
+      ];
+
+      if (!metricsPayload?.has_data) {
+        chartEl.innerHTML =
+          '<text x="16" y="36" fill="#94a3b8" font-size="13">No Prometheus metrics data.</text>';
+        return;
+      }
+      if (!rows.length) {
+        chartEl.innerHTML =
+          '<text x="16" y="36" fill="#94a3b8" font-size="13">' +
+          'No stage/partition series to chart.</text>';
+        return;
+      }
+
+      const width = 720;
+      const height = 190;
+      const padding = 28;
+      const values = rows.map(row => {
+        const value = Number(row.value);
+        return Number.isFinite(value) ? value : 0;
+      });
+      const minValue = values.reduce((minimum, value) => Math.min(minimum, value), 0);
+      const maxValue = values.reduce((maximum, value) => Math.max(maximum, value), 0);
+      const valueRange = maxValue - minValue || 1;
+      const plotHeight = height - padding * 2;
+      const zeroY = height - padding - ((0 - minValue) / valueRange) * plotHeight;
+      const step = (width - padding * 2) / Math.max(rows.length - 1, 1);
+      const points = rows.map((row, index) => {
+        const x = padding + index * step;
+        const y = height - padding - ((values[index] - minValue) / valueRange) * plotHeight;
+        return { x, y };
+      });
+
+      let shape = '';
+      if (state.chartType === 'bar') {
+        const barWidth = Math.max(
+          2,
+          Math.min(36, (width - padding * 2) / rows.length - 6)
+        );
+        shape = points.map(point => {
+          const y = Math.min(point.y, zeroY);
+          const barHeight = Math.abs(zeroY - point.y);
+          return `<rect x="${point.x - barWidth / 2}" y="${y}" ` +
+            `width="${barWidth}" height="${barHeight}" fill="#38bdf8" rx="3" />`;
+        }).join('');
+      } else {
+        const linePoints = points.map(point => `${point.x},${point.y}`).join(' ');
+        shape = `<polyline fill="none" stroke="#38bdf8" stroke-width="2" ` +
+          `points="${linePoints}" />`;
+        if (state.chartType === 'area') {
+          const areaPoints =
+            `${padding},${zeroY} ${linePoints} ` +
+            `${points[points.length - 1].x},${zeroY}`;
+          shape = `<polygon fill="rgba(56,189,248,0.22)" ` +
+            `points="${areaPoints}" />${shape}`;
+        }
+      }
+      const dots = points.map(point =>
+        `<circle cx="${point.x}" cy="${point.y}" r="3.5" fill="#22c55e" />`
+      ).join('');
+      chartEl.innerHTML =
+        `<line x1="${padding}" y1="${zeroY}" x2="${width - padding}" ` +
+        `y2="${zeroY}" stroke="#334155" />${shape}${dots}`;
+    }
+
+    async function runDryRun() {
+      const statusEl = document.getElementById('dry-run-status');
+      const button = document.getElementById('btn-dry-run');
+      if (!state.selectedFile) {
+        statusEl.innerHTML =
+          '<span class="status-err">Select a pipeline before running a dry run.</span>';
+        return;
+      }
+
+      statusEl.textContent = 'Running dry-run check...';
+      button.disabled = true;
+      try {
+        const response = await fetch('/api/dry-run', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            path: state.selectedFile,
+            check_source: document.getElementById('chk-source').checked,
+          }),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          statusEl.innerHTML =
+            `<span class="status-err">${escapeHtml(data.detail || 'Dry-run failed')}</span>`;
+          return;
+        }
+        const sourceExists = data.source_exists === null
+          ? 'not checked'
+          : String(data.source_exists);
+        statusEl.innerHTML =
+          '<span class="status-ok">DRY-RUN OK</span>' +
+          '<div class="dry-run-details">' +
+          `Sink writes: <strong>${escapeHtml(data.sink_writes_performed)}</strong><br>` +
+          `Checkpoint mutated: <strong>${escapeHtml(data.checkpoint_mutated)}</strong><br>` +
+          `Transforms: <strong>${escapeHtml(data.transform_count)}</strong><br>` +
+          `Source exists: <strong>${escapeHtml(sourceExists)}</strong>` +
+          '</div>';
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        statusEl.innerHTML =
+          `<span class="status-err">Dry-run request failed: ${escapeHtml(message)}</span>`;
+      } finally {
+        button.disabled = false;
+      }
+    }
+
     async function selectConfig(file) {
       state.selectedFile = file;
       state.selectedNodeId = null;
@@ -501,6 +734,7 @@ _HTML = """<!doctype html>
       const cpData = cpRes.ok ? await cpRes.json() : { checkpoints: [] };
       state.checkpoints = cpData.checkpoints || [];
       const mData = mRes.ok ? await mRes.json() : { raw: '' };
+      state.metrics = mData;
 
       document.getElementById('kpi-pipelines').textContent = state.configs.length;
       document.getElementById('kpi-transforms').textContent =
@@ -512,17 +746,8 @@ _HTML = """<!doctype html>
       const maxVer = state.checkpoints.reduce((m, c) => Math.max(m, c.version || 0), 0);
       document.getElementById('kpi-cas').textContent = maxVer;
 
-      document.getElementById('cp-tbody').innerHTML = state.checkpoints.map(c => `
-        <tr>
-          <td>${escapeHtml(c.job_id)}</td>
-          <td>${c.version}</td>
-          <td>${c.partition_count}</td>
-          <td><code>${escapeHtml(JSON.stringify(c.offsets || {}))}</code></td>
-        </tr>
-      `).join('') || '<tr><td colspan="4">No checkpoints discovered</td></tr>';
-
-      document.getElementById('metrics-view').textContent =
-        mData.raw || 'No Prometheus metrics snapshot found.';
+      renderCheckpoints();
+      renderMetricsExplorer(mData);
 
       renderSidebar();
       if (state.configs.length) {
@@ -563,6 +788,17 @@ _HTML = """<!doctype html>
     });
     document.getElementById('search').addEventListener('input', renderSidebar);
     document.getElementById('btn-refresh').addEventListener('click', refreshAll);
+    document.getElementById('btn-dry-run').addEventListener('click', runDryRun);
+    document.querySelectorAll('.chart-type').forEach(button => {
+      button.addEventListener('click', () => {
+        state.chartType = button.dataset.chartType;
+        renderMetricsExplorer(state.metrics);
+      });
+    });
+    document.getElementById('metrics-filter').addEventListener('change', event => {
+      state.metricsFilter = event.target.value;
+      renderMetricsExplorer(state.metrics);
+    });
 
     refreshAll();
   </script>
