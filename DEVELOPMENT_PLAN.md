@@ -381,3 +381,9 @@
     Problem: UDF transforms lacked a clear split between scalar and Pandas/Arrow UDFs, didn’t catch bad/duplicate columns or non-callable UDFs and lacked Spark execution tests
     
     Fix: Add `ScalarUDFTransform` , expand `ArrowUDFTransform` with `UDFSpec` and input/ouptut validation (including null checks) and add Spark integration tests
+
+- Issuehttps://github.com/abhirajadhikary06/mini-marmaray/issues/92
+    
+    Problem: Database, keysapce, table, partition and DataFrame column names passed into bulk loaders weren’t strictly checked against injection or invalid characters
+    
+    Fix: Validate identifiers and reject duplicate partition columns before writing with unit tests covering invalid names
