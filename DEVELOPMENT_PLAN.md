@@ -405,3 +405,9 @@
     Problem: Contributors has no single runnable example showing input, transforms, DLQ routing, lakehouse sink setup, checkpoints and metrics together
     
     Fix: Add `examples/distirbuted_pipeline_example.py` (with a fallable when PySpark isn’t installed) and document local usage in `README.md`
+
+- Issuehttps://github.com/abhirajadhikary06/mini-marmaray/issues/96
+    
+    Problem: Pull requests and CI runs didn’t execute a Spark pipeline smoke check, run a short benchmark check or upload benchmark artifacts for inspeaction
+    
+    Fix: Add a smoke check, a short `10GB` benchmark step and `actions/upload-arctifact` to `.github/workflows/pr-checks.yml` and `.github/workflows/ci.yml`
