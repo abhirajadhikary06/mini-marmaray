@@ -25,7 +25,11 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#connectors">Connectors</a> ·
+  <a href="#yaml-configuration-and-cli">YAML CLI</a> ·
+  <a href="#python-sdk">Python SDK</a> ·
+  <a href="#local-web-ui">Local UI</a> ·
   <a href="#distributed-data-plane">Distributed</a> ·
+  <a href="#docker">Docker</a> ·
   <a href="#development">Development</a>
 </p>
 
@@ -35,6 +39,8 @@
 - **Reliability tools:** retry policies, failure handling, idempotency helpers, checkpoints, and a prepare/commit/abort sink interface.
 - **Many connectors:** files, PostgreSQL, DuckDB, S3/MinIO, HTTP, Kafka, Cassandra, HDFS, Hive and Hudi.
 - **Spark data plane:** columnar and lakehouse I/O, Kafka streaming, bulk loads, dead-letter routing, partition checkpoints and metrics export.
+- **YAML pipelines and CLI:** define, validate, and run distributed jobs from configuration files.
+- **Optional local UI:** inspect YAML configs and checkpoint state through a small local web app.
 
 ## Quick start
 
@@ -85,6 +91,57 @@ There is also a DuckDB example:
 ```bash
 uv run --extra duckdb python examples/duckdb_pipeline_example.py
 ```
+
+## YAML configuration and CLI
+
+The `marmaray` command validates YAML pipeline files, runs configured Spark jobs, and inspects checkpoint state. Start with the [example pipeline](https://github.com/abhirajadhikary06/mini-marmaray/blob/main/examples/pipeline.yml).
+
+Validate a config without starting Spark:
+
+```bash
+uv run marmaray validate examples/pipeline.yml
+```
+
+To run a job, edit `source.path` in the YAML file to point to data available to Spark, then run:
+
+```bash
+uv run marmaray run examples/pipeline.yml
+```
+
+Use `--dry-run` to read and transform the data without writing to the sink or advancing the checkpoint. Spark still starts and reads the configured input:
+
+```bash
+uv run marmaray run examples/pipeline.yml --dry-run
+```
+
+The run command still needs a working Spark runtime and a readable input path. Lakehouse writes also require the matching Spark connector and catalog configuration.
+
+Inspect a job's checkpoint:
+
+```bash
+uv run marmaray status \
+  --job-id orders_etl_v1 \
+  --checkpoint-dir .marmaray/checkpoints
+```
+
+## Local Web UI
+
+Install the optional UI dependencies and start the server:
+
+```bash
+uv sync --extra ui
+uv run marmaray ui
+```
+
+Open [http://127.0.0.1:8080](http://127.0.0.1:8080). The home page lists YAML configs and describes these JSON endpoints:
+
+- `GET /api/configs` lists configs in the configured directory.
+- `GET /api/validate?path=pipeline.yml` validates a config relative to that directory.
+- `GET /api/checkpoints?job_id=orders_etl_v1` reads checkpoint state.
+
+Change the config and checkpoint directories with `--config-dir` and `--checkpoint-dir`.
+
+The server binds to `127.0.0.1` by default and has no authentication; keep it local unless you add appropriate access controls.
 
 ## How it works
 
@@ -166,6 +223,27 @@ Service connectors are written against client protocols, so you can test them wi
 
 You need Java 17 and a working Spark runtime. Connector JARs, catalogs and external services are not bundled or started for you.
 
+### Python SDK
+
+The fluent SDK accepts a PySpark DataFrame, applies transforms, counts valid and quarantined rows, and can save checkpoints. For example, with `df` as a Spark DataFrame:
+
+```python
+from mini_marmaray.sdk import DistributedPipeline
+
+result = (
+    DistributedPipeline("orders")
+    .rename({"raw_name": "customer_name"})
+    .select(["order_id", "customer_name", "amount"])
+    .with_dlq("amount > 0", error_reason="non_positive_amount")
+    .with_checkpoints(".marmaray/checkpoints")
+    .run_dataframe(df, partition="orders:0", offset=100)
+)
+
+print(result.status, result.rows_valid, result.rows_quarantined)
+```
+
+Add `.with_lakehouse_sink(...)` to write valid rows. The SDK reports the quarantined row count but does not persist those rows itself. The returned result also includes run duration, checkpoint state, Prometheus metrics, and any error.
+
 ### Distributed Pipeline Example
 
 Run the end-to-end example (input, transforms, DLQ routing, lakehouse sink config, CAS checkpoints, and metrics):
@@ -173,6 +251,17 @@ Run the end-to-end example (input, transforms, DLQ routing, lakehouse sink confi
 ```bash
 uv run python examples/distributed_pipeline_example.py --work-dir /tmp/marmaray-example
 ```
+
+## Docker
+
+Build the image and run its default Spark example locally:
+
+```bash
+docker build -t mini-marmaray:local .
+docker run --rm mini-marmaray:local
+```
+
+The image includes Java 17 and the project runtime dependencies. Spark connector JARs and external services are still your responsibility.
 
 ## Local service tests
 
