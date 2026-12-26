@@ -417,3 +417,7 @@
 - Issue[#97](https://github.com/abhirajadhikary06/mini-marmaray/issues/97)
     
     Solution: Gave users a clean Python class (`DistributedPipeline` ) and result object (`PipelineResult` ) to run Spark transforms, track valid/bad rows, save checkpoints, and get metrics without wiring low-lwvel pieces by hand
+
+- Issue[#98](https://github.com/abhirajadhikary06/mini-marmaray/issues/98)
+    
+    Solution: Lets user define pipeline in YAML files and run/check them from the terminal using the marmaray commands
