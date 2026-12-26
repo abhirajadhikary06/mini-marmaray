@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
+import builtins
+from typing import Any
+
 import pytest
 
 from mini_marmaray.common.distributed import (
     DistributedMetricsRecorder,
+    OpenTelemetryMetricsExporter,
+    OpenTelemetryPayloadExporter,
     PartitionMetrics,
+    PrometheusPushExporter,
     PrometheusTextExporter,
     StageMetrics,
 )
@@ -96,3 +102,197 @@ def test_prometheus_exporter_escapes_special_label_characters() -> None:
         r'marmaray_partition_lag_records{job_id="job-\"1\"",partition="orders:0\n\"part\"\\1"} 3'
         in partition_text
     )
+
+
+class FakePrometheusChild:
+    def __init__(self, metric: FakePrometheusMetric, labels: dict[str, str]) -> None:
+        self._metric = metric
+        self._labels = labels
+
+    def set(self, value: int | float) -> None:
+        self._metric.samples.append((self._labels, "set", value))
+
+    def inc(self, value: int | float) -> None:
+        self._metric.samples.append((self._labels, "inc", value))
+
+
+class FakePrometheusMetric:
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.samples: list[tuple[dict[str, str], str, int | float]] = []
+
+    def labels(self, **labels: str) -> FakePrometheusChild:
+        return FakePrometheusChild(self, labels)
+
+
+def test_prometheus_push_exporter_records_and_pushes_metrics() -> None:
+    registry = object()
+    metrics: dict[str, FakePrometheusMetric] = {}
+    pushes: list[tuple[str, str, Any]] = []
+
+    def metric_factory(
+        name: str,
+        description: str,
+        *,
+        labelnames: tuple[str, ...],
+        registry: Any,
+    ) -> FakePrometheusMetric:
+        assert description
+        assert labelnames
+        metric = FakePrometheusMetric(name)
+        metrics[name] = metric
+        return metric
+
+    def push_fn(gateway: str, *, job: str, registry: Any) -> None:
+        pushes.append((gateway, job, registry))
+
+    exporter = PrometheusPushExporter(
+        "http://pushgateway:9091",
+        job="orders",
+        registry=registry,
+        push_fn=push_fn,
+        gauge_factory=metric_factory,
+        counter_factory=metric_factory,
+    )
+    exporter.export_stages(
+        [
+            StageMetrics(
+                job_id="job-1",
+                stage_name="transform",
+                duration_seconds=1.5,
+                rows_processed=10,
+                rows_quarantined=2,
+                bytes_written=50,
+            )
+        ]
+    )
+    exporter.export_partitions(
+        [
+            PartitionMetrics(
+                job_id="job-1",
+                partition="topic:0",
+                offset=100,
+                lag_records=5,
+                processing_ms=12.5,
+            )
+        ]
+    )
+
+    assert pushes == [
+        ("http://pushgateway:9091", "orders", registry),
+        ("http://pushgateway:9091", "orders", registry),
+    ]
+    assert metrics["marmaray_stage_duration_seconds"].samples[0][2] == 1.5
+    assert metrics["marmaray_stage_rows_processed"].samples[0][2] == 10
+    assert metrics["marmaray_stage_rows_quarantined"].samples[0][2] == 2
+    assert metrics["marmaray_stage_bytes_written"].samples[0][2] == 50
+    assert metrics["marmaray_partition_lag_records"].samples[0][2] == 5
+    assert metrics["marmaray_partition_processing_ms"].samples[0][2] == 12.5
+
+
+def test_runtime_exporters_report_missing_optional_dependencies(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    real_import = builtins.__import__
+
+    def import_without_prometheus(name: str, *args: Any, **kwargs: Any) -> Any:
+        if name == "prometheus_client":
+            raise ImportError("prometheus-client unavailable")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", import_without_prometheus)
+    with pytest.raises(RuntimeError, match=r"mini-marmaray\[prometheus\]"):
+        PrometheusPushExporter("http://pushgateway:9091")
+
+    def import_without_otel(name: str, *args: Any, **kwargs: Any) -> Any:
+        if name.startswith("opentelemetry.exporter"):
+            raise ImportError("OpenTelemetry exporter unavailable")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", import_without_otel)
+    with pytest.raises(RuntimeError, match=r"mini-marmaray\[otel\]"):
+        OpenTelemetryMetricsExporter("http://collector:4318/v1/metrics")
+
+
+class FakeOTelInstrument:
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.measurements: list[tuple[int | float, dict[str, str]]] = []
+
+    def record(self, value: int | float, attributes: dict[str, str]) -> None:
+        self.measurements.append((value, attributes))
+
+    def add(self, value: int | float, attributes: dict[str, str]) -> None:
+        self.measurements.append((value, attributes))
+
+
+class FakeOTelMeter:
+    def __init__(self) -> None:
+        self.instruments: dict[str, FakeOTelInstrument] = {}
+
+    def create_histogram(self, name: str, **kwargs: Any) -> FakeOTelInstrument:
+        return self._create(name, kwargs)
+
+    def create_counter(self, name: str, **kwargs: Any) -> FakeOTelInstrument:
+        return self._create(name, kwargs)
+
+    def create_up_down_counter(self, name: str, **kwargs: Any) -> FakeOTelInstrument:
+        return self._create(name, kwargs)
+
+    def _create(self, name: str, kwargs: dict[str, Any]) -> FakeOTelInstrument:
+        assert kwargs["description"]
+        instrument = FakeOTelInstrument(name)
+        self.instruments[name] = instrument
+        return instrument
+
+
+class FakeOTelPayloadExporter:
+    def __init__(self) -> None:
+        self.payloads: list[dict[str, Any]] = []
+
+    def export(self, payload: dict[str, Any]) -> None:
+        self.payloads.append(payload)
+
+
+def test_opentelemetry_exporter_records_formats_and_flushes() -> None:
+    meter = FakeOTelMeter()
+    payload_exporter = FakeOTelPayloadExporter()
+    flushes: list[str] = []
+    exporter = OpenTelemetryMetricsExporter(
+        "http://collector:4318/v1/metrics",
+        service_name="orders",
+        meter=meter,
+        exporter=payload_exporter,
+        force_flush_fn=lambda: flushes.append("flushed"),
+    )
+    stages = [
+        StageMetrics(
+            job_id="job-1",
+            stage_name="transform",
+            duration_seconds=1.5,
+            rows_processed=10,
+            rows_quarantined=2,
+            bytes_written=50,
+        )
+    ]
+    partitions = [
+        PartitionMetrics(
+            job_id="job-1",
+            partition="topic:0",
+            offset=100,
+            lag_records=5,
+            processing_ms=12.5,
+        )
+    ]
+
+    stage_payload = exporter.export_stages(stages)
+    partition_payload = exporter.export_partitions(partitions)
+
+    assert stage_payload == OpenTelemetryPayloadExporter("orders").export_stages(stages)
+    assert partition_payload == OpenTelemetryPayloadExporter("orders").export_partitions(partitions)
+    assert payload_exporter.payloads == [stage_payload, partition_payload]
+    assert flushes == ["flushed", "flushed"]
+    assert meter.instruments["marmaray.stage.duration_seconds"].measurements[0][0] == 1.5
+    assert meter.instruments["marmaray.stage.rows_processed"].measurements[0][0] == 10
+    assert meter.instruments["marmaray.partition.lag_records"].measurements[0][0] == 5
+    assert meter.instruments["marmaray.partition.processing_ms"].measurements[0][0] == 12.5

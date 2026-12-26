@@ -37,8 +37,16 @@ hdfs = [
 hive = [
     "PyHive[hive_pure_sasl]>=0.7.0",
 ]
+prometheus = [
+    "prometheus-client>=0.20",
+]
+otel = [
+    "opentelemetry-api>=1.25",
+    "opentelemetry-sdk>=1.25",
+    "opentelemetry-exporter-otlp>=1.25",
+]
 all = [
-    "mini-marmaray[s3,postgres,duckdb,http,kafka,cassandra,hdfs,hive]",
+    "mini-marmaray[s3,postgres,duckdb,http,kafka,cassandra,hdfs,hive,prometheus,otel]",
 ]
 
 [dependency-groups]
