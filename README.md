@@ -33,6 +33,8 @@
   <a href="#development">Development</a>
 </p>
 
+Read the [Building mini-marmaray project journal](https://careful-consonant-635.notion.site/Building-mini-marmaray-43e6635a6bee8058aed7ea24cb9bff3b) for the story behind the project.
+
 ## Features
 
 - **Source-to-sink pipelines** with validation, transformation and error quarantine.
