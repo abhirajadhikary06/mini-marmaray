@@ -357,3 +357,9 @@
     Problem: `DistributedKafkaStreamingSink.write()` started a Spark stream and threw away the returned query handle, making it impossible to check status, stop cleanly, wait on completion, or inspect failures and missing checkpoint locations weren’t surfaced clearly enough
     
     Fix: Retain and return the Spark `StreamingQuery` handle add `status()` , `stop()` and `wait()` helpers, tighten `checkpoint_location` validation and test stopped and failed queries
+
+- Issuehttps://github.com/abhirajadhikary06/mini-marmaray/issues/88
+    
+    Problem: Multiple processes updating file-backed checkpoints could race on temp files, clobber writes or leave broken `.tmp` files behind if a save crashed mid-way
+    
+    Fix: Guard reads and compare-and-swap writes with per-key file locks (`flock` ), write to unique temp files with `fsync` plus atomic `os.replace` , clean up failed temp files and add multi-process and interrupted-save tests
