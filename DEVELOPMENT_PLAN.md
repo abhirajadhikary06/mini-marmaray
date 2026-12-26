@@ -327,7 +327,7 @@
     
     Fix: Added `.github/workflows/pr-checks.yml` with PR concurrency cancellation, `uv` frozen/locked installs (requiring `uv.lock` ), Temuring JDK 17, Ruff, Mypy, `pytest tests/unit` and a `package-build` job
 
-- Issues https://github.com/abhirajadhikary06/mini-marmaray/issues/69, https://github.com/abhirajadhikary06/mini-marmaray/issues/70, https://github.com/abhirajadhikary06/mini-marmaray/issues/71, https://github.com/abhirajadhikary06/mini-marmaray/issues/72
+- Issues [#69](https://github.com/abhirajadhikary06/mini-marmaray/issues/69), [#70](https://github.com/abhirajadhikary06/mini-marmaray/issues/70), [#71](https://github.com/abhirajadhikary06/mini-marmaray/issues/71), [#72](https://github.com/abhirajadhikary06/mini-marmaray/issues/72)
     
     Problem: `mini-marmaray` lacked optional, production friendly connectors for common storage, database and API-systems forcing users to rely on protocol stubs or write custom I/O, risking hard-coded credentials, unbounded memory reafs, SQL injection, and unresumable API pagination, while bloating core dependencies if drivers were always required
     
