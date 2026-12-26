@@ -64,6 +64,7 @@ dev = [
     "mypy",
     "pyarrow>=15.0.0",
     "types-pyyaml>=6.0.12.20261226",
+    "httpx2>=2.18.2",
 ]
 
 [build-system]
