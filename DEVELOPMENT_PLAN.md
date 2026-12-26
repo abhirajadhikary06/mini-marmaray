@@ -393,3 +393,9 @@
     Problem: There was no end-to-end check for read, transform, quarantine, write and checkpoint recovery after failed write and putting external/runtime tests in unit runs would slow or break them
     
     Fix: Add a gated integration test under `tests/integration/test_distributed_pipeline.py` and write it into CI separately from unit test
+
+- Issuehttps://github.com/abhirajadhikary06/mini-marmaray/issues/94
+    
+    Problem: `10GB` , `100GB` , `1TB` runs lacked repeatable commands, consolidated comparisons and clear separation between measured and estimated numbers
+    
+    Fix: Add `benchmarks/run_phase8_benchmarks.py` writing a single JSON and Markdown summary in `artifacts/benchamarks/` with explicit `mode` labels
