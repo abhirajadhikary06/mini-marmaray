@@ -79,6 +79,24 @@ def _cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_ui(args: argparse.Namespace) -> int:
+    try:
+        import uvicorn
+    except ImportError as exc:
+        raise RuntimeError(
+            "UI dependencies are not installed. Install with: pip install 'mini-marmaray[ui]'"
+        ) from exc
+
+    from mini_marmaray.ui.app import create_app
+
+    app = create_app(
+        config_dir=Path(args.config_dir),
+        checkpoint_dir=Path(args.checkpoint_dir),
+    )
+    uvicorn.run(app, host=args.host, port=args.port)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="marmaray", description="mini-marmaray CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -96,6 +114,13 @@ def main(argv: list[str] | None = None) -> int:
     p_status.add_argument("--job-id", required=True)
     p_status.add_argument("--checkpoint-dir", default=".marmaray/checkpoints")
     p_status.set_defaults(func=_cmd_status)
+
+    p_ui = sub.add_parser("ui", help="Launch local Web UI (requires [ui] extra)")
+    p_ui.add_argument("--host", default="127.0.0.1")
+    p_ui.add_argument("--port", type=int, default=8080)
+    p_ui.add_argument("--config-dir", default="examples")
+    p_ui.add_argument("--checkpoint-dir", default=".marmaray/checkpoints")
+    p_ui.set_defaults(func=_cmd_ui)
 
     args = parser.parse_args(argv)
     return int(args.func(args))
