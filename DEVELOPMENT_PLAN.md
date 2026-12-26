@@ -351,3 +351,9 @@
     Problem: Lakehouse writes lacked consistent validation around table formats, keys, and merge/overwrite modes before hitting storage
     
     Fix: Centralized lakehouse configuration and write-mode checks so Delta, Iceberg, or Parquet skinks fail early on bad config
+
+- Issuehttps://github.com/abhirajadhikary06/mini-marmaray/issues/87
+    
+    Problem: `DistributedKafkaStreamingSink.write()` started a Spark stream and threw away the returned query handle, making it impossible to check status, stop cleanly, wait on completion, or inspect failures and missing checkpoint locations weren’t surfaced clearly enough
+    
+    Fix: Retain and return the Spark `StreamingQuery` handle add `status()` , `stop()` and `wait()` helpers, tighten `checkpoint_location` validation and test stopped and failed queries
