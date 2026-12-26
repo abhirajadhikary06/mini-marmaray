@@ -63,6 +63,31 @@ jobs:
           SPARK_LOCAL_IP: 127.0.0.1
         run: uv run --no-sync pytest -v
 
+      - name: Run Spark pipeline smoke check
+        env:
+          JAVA_HOME: ${{ steps.java.outputs.path }}
+          SPARK_LOCAL_IP: 127.0.0.1
+        run: uv run --no-sync python examples/distributed_pipeline_example.py --work-dir /tmp/marmaray-ci-smoke
+
+      - name: Run short 10GB benchmark check
+        run: |
+          uv run --no-sync python benchmarks/run_phase8_benchmarks.py \
+            --tier 10gb \
+            --sample-mb 32 \
+            --json-output artifacts/benchmarks/phase8_benchmarks.json \
+            --md-output artifacts/benchmarks/phase8_benchmarks.md
+
+      - name: Upload benchmark artifacts
+        if: matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase8-benchmarks
+          path: |
+            artifacts/benchmarks/phase8_benchmarks.json
+            artifacts/benchmarks/phase8_benchmarks.md
+          if-no-files-found: error
+          retention-days: 30
+
   build:
     name: Package Build & Artifact Check
     runs-on: ubuntu-latest
