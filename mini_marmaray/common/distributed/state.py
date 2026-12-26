@@ -256,4 +256,3 @@ class DistributedMetadataManager:
             payload=merged,
             expected_version=expected_version,
         )
-    

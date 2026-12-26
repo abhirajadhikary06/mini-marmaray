@@ -154,9 +154,7 @@ class DistributedLakehouseSink(IDistributedSink):
             from pyspark.sql import Window
             from pyspark.sql import functions as F
 
-            window = Window.partitionBy(*keys).orderBy(
-                F.col(self._config.precombine_column).desc()
-            )
+            window = Window.partitionBy(*keys).orderBy(F.col(self._config.precombine_column).desc())
             return (
                 dataframe.withColumn("_rn", F.row_number().over(window))
                 .filter(F.col("_rn") == 1)
@@ -177,9 +175,7 @@ class DistributedLakehouseSink(IDistributedSink):
         try:
             from delta.tables import DeltaTable  # type: ignore[import-not-found]
         except ImportError as exc:
-            raise RuntimeError(
-                "delta-spark is required for Delta Lake merge writes"
-            ) from exc
+            raise RuntimeError("delta-spark is required for Delta Lake merge writes") from exc
 
         if not DeltaTable.isDeltaTable(spark, self._config.table_path):
             self._write_standard(dataframe, "overwrite")

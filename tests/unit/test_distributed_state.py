@@ -113,4 +113,3 @@ def test_state_validation_errors() -> None:
         mgr.commit_partition("job1", "", 10, expected_version=0)
     with pytest.raises(ValueError, match="namespace must be non-empty"):
         DistributedMetadataManager(InMemoryAtomicStateStore()).get(" ")
-        

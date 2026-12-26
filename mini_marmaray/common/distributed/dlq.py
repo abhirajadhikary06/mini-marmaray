@@ -78,4 +78,3 @@ class DLQWriter:
         self._primary_sink.write(result.valid)
         self._dlq_sink.write(result.quarantined)
         return result
-    
