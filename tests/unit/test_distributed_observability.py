@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import builtins
 from typing import Any
 
 import pytest
 
+import mini_marmaray.common.distributed.observability as observability_module
 from mini_marmaray.common.distributed import (
     DistributedMetricsRecorder,
     OpenTelemetryMetricsExporter,
@@ -193,23 +193,23 @@ def test_prometheus_push_exporter_records_and_pushes_metrics() -> None:
 def test_runtime_exporters_report_missing_optional_dependencies(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    real_import = builtins.__import__
+    real_import_module = observability_module.import_module
 
-    def import_without_prometheus(name: str, *args: Any, **kwargs: Any) -> Any:
+    def import_without_prometheus(name: str) -> Any:
         if name == "prometheus_client":
             raise ImportError("prometheus-client unavailable")
-        return real_import(name, *args, **kwargs)
+        return real_import_module(name)
 
-    monkeypatch.setattr(builtins, "__import__", import_without_prometheus)
+    monkeypatch.setattr(observability_module, "import_module", import_without_prometheus)
     with pytest.raises(RuntimeError, match=r"mini-marmaray\[prometheus\]"):
         PrometheusPushExporter("http://pushgateway:9091")
 
-    def import_without_otel(name: str, *args: Any, **kwargs: Any) -> Any:
+    def import_without_otel(name: str) -> Any:
         if name.startswith("opentelemetry.exporter"):
             raise ImportError("OpenTelemetry exporter unavailable")
-        return real_import(name, *args, **kwargs)
+        return real_import_module(name)
 
-    monkeypatch.setattr(builtins, "__import__", import_without_otel)
+    monkeypatch.setattr(observability_module, "import_module", import_without_otel)
     with pytest.raises(RuntimeError, match=r"mini-marmaray\[otel\]"):
         OpenTelemetryMetricsExporter("http://collector:4318/v1/metrics")
 
