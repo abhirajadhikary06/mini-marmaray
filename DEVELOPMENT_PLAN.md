@@ -320,3 +320,9 @@
     Problem: `pyproject.toml` already configured Ruff, Mypy and Pytest but there was no Github Actions workflow enforcing them with Java/PySpark or checking package builds
     
     Fix: Added `.github/workflows/ci.yml` running a Python version matrix (`3.12` , `3.13` ), Temuring JDK 17 for PySpark, `uv` lockfile-aware installs , Ruff lint/format checks, Mypy, Pytest and a downstream package build/artifact job
+
+- Issue 68 https://github.com/abhirajadhikary06/mini-marmaray/issues/68
+    
+    Problem: Pull requests needed a dedicated check gate strictly enforcing locked dependency installs, static checks, `test/unit` , and package builds across supported Python versions 
+    
+    Fix: Added `.github/workflows/pr-checks.yml` with PR concurrency cancellation, `uv` frozen/locked installs (requiring `uv.lock` ), Temuring JDK 17, Ruff, Mypy, `pytest tests/unit` and a `package-build` job
