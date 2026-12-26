@@ -111,11 +111,11 @@ function renderDag() {
         transform="translate(${p.x}, ${p.y})" style="cursor:pointer;">
         <rect class="node-box node-type-${nodeType} ${sel}"
           width="${boxW}" height="${boxH}" rx="10" />
-        <text x="12" y="22" fill="#94a3b8" font-size="11"
+        <text x="12" y="22" fill="var(--muted)" font-size="11"
           font-weight="600">${typeLabel}</text>
-        <text x="12" y="42" fill="#f8fafc" font-size="13"
+        <text x="12" y="42" fill="var(--ink)" font-size="13"
           font-weight="700">${label}</text>
-        <text x="12" y="62" fill="#7dd3fc" font-size="11">${subtitle}</text>
+        <text x="12" y="62" fill="var(--brand-blue)" font-size="11">${subtitle}</text>
       </g>
     `;
   }).join('');
@@ -195,12 +195,12 @@ function renderMetricsChart(metricsPayload) {
 
   if (!metricsPayload?.has_data) {
     chartEl.innerHTML =
-      '<text x="16" y="36" fill="#94a3b8" font-size="13">No Prometheus metrics data.</text>';
+      '<text x="16" y="36" fill="var(--muted)" font-size="13">No Prometheus metrics data.</text>';
     return;
   }
   if (!rows.length) {
     chartEl.innerHTML =
-      '<text x="16" y="36" fill="#94a3b8" font-size="13">' +
+      '<text x="16" y="36" fill="var(--muted)" font-size="13">' +
       'No stage/partition series to chart.</text>';
     return;
   }
@@ -234,26 +234,26 @@ function renderMetricsChart(metricsPayload) {
       const y = Math.min(point.y, zeroY);
       const barHeight = Math.abs(zeroY - point.y);
       return `<rect x="${point.x - barWidth / 2}" y="${y}" ` +
-        `width="${barWidth}" height="${barHeight}" fill="#38bdf8" rx="3" />`;
+        `width="${barWidth}" height="${barHeight}" fill="var(--brand-sky)" rx="3" />`;
     }).join('');
   } else {
     const linePoints = points.map(point => `${point.x},${point.y}`).join(' ');
-    shape = `<polyline fill="none" stroke="#38bdf8" stroke-width="2" ` +
+    shape = `<polyline fill="none" stroke="var(--brand-blue)" stroke-width="2" ` +
       `points="${linePoints}" />`;
     if (state.chartType === 'area') {
       const areaPoints =
         `${padding},${zeroY} ${linePoints} ` +
         `${points[points.length - 1].x},${zeroY}`;
-      shape = `<polygon fill="rgba(56,189,248,0.22)" ` +
+      shape = `<polygon fill="var(--brand-aqua)" fill-opacity="0.24" ` +
         `points="${areaPoints}" />${shape}`;
     }
   }
   const dots = points.map(point =>
-    `<circle cx="${point.x}" cy="${point.y}" r="3.5" fill="#22c55e" />`
+    `<circle cx="${point.x}" cy="${point.y}" r="3.5" fill="var(--brand-green)" />`
   ).join('');
   chartEl.innerHTML =
     `<line x1="${padding}" y1="${zeroY}" x2="${width - padding}" ` +
-    `y2="${zeroY}" stroke="#334155" />${shape}${dots}`;
+    `y2="${zeroY}" stroke="var(--line)" />${shape}${dots}`;
 }
 
 async function runDryRun() {
@@ -335,6 +335,14 @@ async function selectConfig(file) {
   }
 }
 
+function renderCoverage() {
+  const total = state.configs.length;
+  const withSink = state.configs.filter(config => config.has_sink).length;
+  const percent = total ? Math.round((withSink / total) * 100) : 0;
+  document.getElementById('donut').style.setProperty('--pct', `${percent}%`);
+  document.getElementById('donut-val').textContent = `${percent}%`;
+}
+
 async function refreshAll() {
   const [cfgRes, cpRes, mRes] = await Promise.all([
     fetch('/api/configs'),
@@ -356,6 +364,7 @@ async function refreshAll() {
     state.configs.filter(c => c.has_sink).length;
   const maxVer = state.checkpoints.reduce((m, c) => Math.max(m, c.version || 0), 0);
   document.getElementById('kpi-cas').textContent = maxVer;
+  renderCoverage();
 
   renderCheckpoints();
   renderMetricsExplorer(mData);

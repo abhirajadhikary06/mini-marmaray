@@ -76,7 +76,7 @@ def create_app(
     config_dir: Path = Path("examples"),
     checkpoint_dir: Path = Path(".marmaray/checkpoints"),
 ) -> FastAPI:
-    app = FastAPI(title="mini-marmaray Local UI", version="0.1.5")
+    app = FastAPI(title="mini-marmaray Local UI", version="0.1.6")
     static_dir = Path(__file__).parent / "static"
     app.mount("/static", StaticFiles(directory=static_dir), name="static")
 

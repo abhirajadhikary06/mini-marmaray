@@ -4,125 +4,114 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>mini-marmaray Studio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/app.css" />
 </head>
 <body>
-  <header>
-    <div class="brand"><span class="dot"></span>mini-marmaray Studio</div>
-    <div style="display:flex;gap:0.5rem;align-items:center;">
-      <span id="validation-pill" class="badge">validation: pending</span>
-      <button class="btn" id="btn-refresh">Refresh</button>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <img class="brand-logo" src="/static/marmaray-long.png" alt="mini-marmaray" />
     </div>
-  </header>
+    <nav class="tabs" aria-label="Views">
+      <button class="tab active" data-tab="dag">DAG lineage</button>
+      <button class="tab" data-tab="yaml">YAML</button>
+      <button class="tab" data-tab="checkpoints">Checkpoints</button>
+    </nav>
+    <div class="side-title">Pipelines</div>
+    <input id="search" type="search" placeholder="Filter by job, engine, file" aria-label="Filter pipelines" />
+    <div class="job-list" id="job-list"></div>
+  </aside>
 
-  <section class="kpis">
-    <div class="kpi">
-      <div class="kpi-label">Pipelines</div>
-      <div class="kpi-val" id="kpi-pipelines">0</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-label">Transforms</div>
-      <div class="kpi-val" id="kpi-transforms">0</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-label">DLQ Enabled</div>
-      <div class="kpi-val" id="kpi-dlq">0</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-label">Lakehouse Sinks</div>
-      <div class="kpi-val" id="kpi-sinks">0</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-label">Latest CAS Version</div>
-      <div class="kpi-val" id="kpi-cas">0</div>
-    </div>
-  </section>
+  <main>
+    <header>
+      <div>
+        <h1>Here’s your pipeline overview</h1>
+        <p>Track lineage, checkpoints and metrics across your jobs.</p>
+      </div>
+      <div class="actions">
+        <span id="validation-pill" class="badge">validation: pending</span>
+        <button class="btn" id="btn-refresh">Refresh</button>
+        <label class="check"><input type="checkbox" id="chk-source" checked /> Check source</label>
+        <button class="btn primary" id="btn-dry-run">Dry run</button>
+      </div>
+    </header>
 
-  <div class="shell">
-    <aside class="sidebar">
-      <div class="search-wrap">
-        <input id="search" type="search" placeholder="Filter by job_id, engine, file..." />
-      </div>
-      <div class="job-list" id="job-list"></div>
-    </aside>
+    <section class="kpis">
+      <div class="card kpi"><div class="kpi-label">Pipelines</div><div class="kpi-val" id="kpi-pipelines">0</div></div>
+      <div class="card kpi"><div class="kpi-label">Transforms</div><div class="kpi-val" id="kpi-transforms">0</div></div>
+      <div class="card kpi"><div class="kpi-label">DLQ enabled</div><div class="kpi-val" id="kpi-dlq">0</div></div>
+      <div class="card kpi"><div class="kpi-label">Lakehouse sinks</div><div class="kpi-val" id="kpi-sinks">0</div></div>
+      <div class="card kpi"><div class="kpi-label">Latest CAS version</div><div class="kpi-val" id="kpi-cas">0</div></div>
+    </section>
 
-    <main class="workspace">
-      <div class="toolbar">
-        <div class="tabs">
-          <button class="tab active" data-tab="dag">DAG Lineage</button>
-          <button class="tab" data-tab="yaml">YAML</button>
-          <button class="tab" data-tab="checkpoints">Checkpoints</button>
-          <button class="tab" data-tab="metrics">Metrics</button>
-        </div>
-        <div style="display:flex;gap:0.35rem;">
-          <button class="btn" id="btn-dry-run">Dry Run</button>
-          <label style="font-size:0.78rem;color:var(--muted);">
-            <input type="checkbox" id="chk-source" checked /> check source
-          </label>
-          <button class="btn" id="zoom-in">+</button>
-          <button class="btn" id="zoom-out">-</button>
-          <button class="btn" id="zoom-reset">Reset</button>
-        </div>
-      </div>
-
-      <div class="canvas-wrap pane active" id="pane-dag" style="padding:0;">
-        <svg id="dag-svg" viewBox="0 0 1200 520">
-          <g id="dag-viewport"></g>
-        </svg>
-      </div>
-      <div class="pane" id="pane-yaml"><pre id="yaml-view">Select a pipeline...</pre></div>
-      <div class="pane" id="pane-checkpoints">
-        <table>
-          <thead>
-            <tr>
-              <th>Job ID</th>
-              <th>Partition</th>
-              <th>Offset</th>
-              <th>CAS Version</th>
-              <th>Lag</th>
-            </tr>
-          </thead>
-          <tbody id="cp-tbody">
-            <tr><td colspan="5">No checkpoints discovered</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="pane" id="pane-metrics">
-        <div class="metrics-toolbar">
-          <div class="metrics-controls" role="group" aria-label="Chart type">
-            <button class="btn chart-type active" data-chart-type="area">Area</button>
-            <button class="btn chart-type" data-chart-type="line">Line</button>
-            <button class="btn chart-type" data-chart-type="bar">Bar</button>
-          </div>
-          <label class="metrics-controls">
-            Metric group
-            <select class="metrics-filter" id="metrics-filter">
-              <option value="all">All</option>
+    <div class="row metrics-row">
+      <section class="card coverage-card">
+        <div class="card-head">
+          <h2>Metrics activity</h2>
+          <div class="controls">
+            <div class="seg" role="group" aria-label="Chart type">
+              <button class="chart-type active" data-chart-type="area">Area</button>
+              <button class="chart-type" data-chart-type="line">Line</button>
+              <button class="chart-type" data-chart-type="bar">Bar</button>
+            </div>
+            <select id="metrics-filter" aria-label="Metric group">
+              <option value="all">All metrics</option>
               <option value="stage">marmaray_stage_*</option>
               <option value="partition">marmaray_partition_*</option>
             </select>
-          </label>
+          </div>
         </div>
-        <svg id="metrics-chart" viewBox="0 0 720 190" role="img"
-          aria-label="Prometheus metrics chart" preserveAspectRatio="none"></svg>
-        <pre id="metrics-view">Loading metrics...</pre>
-      </div>
-    </main>
+        <svg id="metrics-chart" viewBox="0 0 720 190" role="img" aria-label="Prometheus metrics chart" preserveAspectRatio="none"></svg>
+        <details><summary>Raw Prometheus snapshot</summary><pre id="metrics-view">Loading metrics...</pre></details>
+      </section>
 
-    <aside class="drawer">
-      <div style="font-weight:700;font-size:0.95rem;">Inspector</div>
-      <div class="kv dry-run-status" id="dry-run-status" role="status" aria-live="polite"></div>
-      <div class="kv">Selected Node<strong id="insp-title">None</strong></div>
-      <div class="kv">Type<strong id="insp-type">-</strong></div>
-      <div class="kv">Lineage / Predicate<strong id="insp-sub">-</strong></div>
-      <div class="kv">Validation<strong id="insp-val">-</strong></div>
-      <div>
-        <div class="kpi-label" style="margin-bottom:0.35rem;">Node Metadata</div>
+      <section class="card">
+        <div class="card-head"><h2>Pipeline coverage</h2></div>
+        <div class="donut" id="donut"><span><b id="donut-val">0%</b>with sink</span></div>
+        <p class="legend">Dark ring shows the share of pipelines writing to a lakehouse sink.</p>
+      </section>
+    </div>
+
+    <div class="row">
+      <section class="card">
+        <div class="pane active" id="pane-dag">
+          <div class="card-head">
+            <h2>DAG lineage</h2>
+            <div class="controls">
+              <button class="btn" id="zoom-out" aria-label="Zoom out">−</button>
+              <button class="btn" id="zoom-in" aria-label="Zoom in">+</button>
+              <button class="btn" id="zoom-reset">Reset</button>
+            </div>
+          </div>
+          <svg id="dag-svg" viewBox="0 0 900 300"><g id="dag-viewport"></g></svg>
+        </div>
+        <div class="pane" id="pane-yaml">
+          <div class="card-head"><h2>YAML</h2></div>
+          <pre id="yaml-view">Select a pipeline...</pre>
+        </div>
+        <div class="pane" id="pane-checkpoints">
+          <div class="card-head"><h2>Checkpoints</h2></div>
+          <div class="scroll"><table>
+            <thead><tr><th>Job ID</th><th>Partition</th><th>Offset</th><th>CAS version</th><th>Lag</th></tr></thead>
+            <tbody id="cp-tbody"><tr><td colspan="5">No checkpoints discovered</td></tr></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <aside class="card">
+        <div class="card-head"><h2>Inspector</h2></div>
+        <div class="kv dry-run-status" id="dry-run-status" role="status" aria-live="polite"></div>
+        <div class="kv">Selected node<strong id="insp-title">None</strong></div>
+        <div class="kv">Type<strong id="insp-type">-</strong></div>
+        <div class="kv">Lineage / predicate<strong id="insp-sub">-</strong></div>
+        <div class="kv">Validation<strong id="insp-val">-</strong></div>
+        <div class="kv">Node metadata</div>
         <pre id="insp-meta">{}</pre>
-      </div>
-    </aside>
-  </div>
-
-  <script src="/static/app.js" defer></script>
+      </aside>
+    </div>
+  </main>
+</div>
+<script src="/static/app.js" defer></script>
 </body>
 </html>
