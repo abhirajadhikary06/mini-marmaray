@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from pyspark.sql import functions as F
+
 from mini_marmaray.common.distributed.contract import IDistributedSink
 
 if TYPE_CHECKING:
@@ -25,12 +27,15 @@ class DLQPolicy:
 
     valid_condition: str
     error_reason: str = "validation_failed"
+    error_column: str = "_dlq_error_reason"
 
     def __post_init__(self) -> None:
         if not self.valid_condition.strip():
             raise ValueError("valid_condition must be non-empty")
         if not self.error_reason.strip():
             raise ValueError("error_reason must be non-empty")
+        if not self.error_column.strip():
+            raise ValueError("error_column must be non-empty")
 
 
 class QuarantineRouter:
@@ -40,9 +45,17 @@ class QuarantineRouter:
         self._policy = policy
 
     def split(self, dataframe: DataFrame) -> QuarantineResult:
-        """Return lazy ``valid`` and ``quarantined`` DataFrames."""
-        valid_df = dataframe.filter(self._policy.valid_condition)
-        quarantined_df = dataframe.filter(f"NOT ({self._policy.valid_condition})")
+        """Return lazy ``valid`` and ``quarantined`` DataFrames.
+
+        Rows where ``valid_condition`` evaluates to ``False`` or ``NULL``
+        (unknown) are routed to ``quarantined`` with ``error_column`` populated.
+        """
+        condition = F.coalesce(F.expr(self._policy.valid_condition), F.lit(False))
+        valid_df = dataframe.filter(condition)
+        quarantined_df = dataframe.filter(~condition).withColumn(
+            self._policy.error_column,
+            F.lit(self._policy.error_reason),
+        )
         return QuarantineResult(valid=valid_df, quarantined=quarantined_df)
 
 
@@ -65,3 +78,4 @@ class DLQWriter:
         self._primary_sink.write(result.valid)
         self._dlq_sink.write(result.quarantined)
         return result
+    
