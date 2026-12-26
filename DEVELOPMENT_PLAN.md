@@ -369,3 +369,9 @@
     Problem: Raw label values containing quotes, backslashes or newlines could break Prometheus exposition syntax or inject extra metric lines
     
     Fix: Escape `\` , `"` , `\n`  in stage and partition label values before formatting and test special characters
+
+- Issuehttps://github.com/abhirajadhikary06/mini-marmaray/issues/90
+    
+    Problem: Observability only formatted text or JSON payloads couldn’t ship metrics to Prometheus or OpenTelemetry without forcing heavy SDKs on everyone
+    
+    Fix: Keep the text/JSON formatters intact, declare optional `prometheus` and `otel` extras in `pyproject.toml` , and add lazy-loaded exporters with clear install errors when missing
