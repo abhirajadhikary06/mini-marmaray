@@ -246,6 +246,45 @@ Service connectors are written against client protocols, so you can test them wi
 
 You need Java 17 and a working Spark runtime. Connector JARs, catalogs and external services are not bundled or started for you.
 
+### Spark scale benchmark
+
+First verify the Spark connection and HDFS output path with a small run:
+
+```bash
+export SPARK_MASTER_URL="spark://your-master-host:7077"
+
+uv run spark-submit \
+  --master "$SPARK_MASTER_URL" \
+  --deploy-mode client \
+  benchmarks/distributed_scale_spark.py \
+  --tier smoke \
+  --rows 250000 \
+  --partitions 8 \
+  --master "$SPARK_MASTER_URL" \
+  --work-dir hdfs:///benchmarks/mini-marmaray/phase8 \
+  --output-dir artifacts/benchmarks
+```
+
+After the smoke run succeeds, measure 10 GiB, 100 GiB, and 1 TiB synthetic payload writes sequentially on the Spark cluster:
+
+```bash
+uv run spark-submit \
+  --master "$SPARK_MASTER_URL" \
+  --deploy-mode client \
+  --conf spark.executor.instances=4 \
+  --conf spark.executor.cores=4 \
+  --conf spark.executor.memory=8g \
+  benchmarks/distributed_scale_spark.py \
+  --tiers 10gb 100gb 1tb \
+  --master "$SPARK_MASTER_URL" \
+  --row-bytes 1024 \
+  --partitions 1000 \
+  --work-dir hdfs:///benchmarks/mini-marmaray/phase8 \
+  --output-dir artifacts/benchmarks
+```
+
+Replace the Spark master URL and executor sizing with values for your cluster. The run writes each tier under its own HDFS directory and updates the combined `phase8_spark_benchmark.md` and `.json` reports after each successful tier. The benchmark generates synthetic data; logical payload throughput is reported separately from compressed Parquet output throughput. Driver RSS is not cluster-wide memory usage. The 1 TiB tier writes a large workload and requires sufficient cluster capacity and HDFS space.
+
 ### Python SDK
 
 The fluent SDK accepts a PySpark DataFrame, applies transforms, counts valid and quarantined rows, and can save checkpoints. For example, with `df` as a Spark DataFrame:
