@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "updated_at_utc": "2026-12-26T08:50:42+00:00",
+  "tiers": {
+    "10gb": {
+      "tier": "10gb",
+      "target_bytes": 10737418240,
+      "mode": "measured",
+      "recorded_at_utc": "2026-12-26T08:50:42+00:00",
+      "host_os": "Linux-6.8.0-1073-azure-x86_64-with-glibc2.39",
+      "python_version": "3.12.3",
+      "sample_bytes_processed": 134217728,
+      "elapsed_seconds": 0.0,
+      "throughput_mb_per_sec": 9782939.73,
+      "peak_rss_mb": 27.5,
+      "notes": "Local micro-benchmark sample only; scale to full tier on cluster."
+    },
+    "100gb": {
+      "tier": "100gb",
+      "target_bytes": 107374182400,
+      "mode": "projected",
+      "recorded_at_utc": "2026-12-26T08:50:42+00:00",
+      "host_os": "Linux-6.8.0-1073-azure-x86_64-with-glibc2.39",
+      "python_version": "3.12.3",
+      "sample_bytes_processed": 0,
+      "elapsed_seconds": 409.6,
+      "throughput_mb_per_sec": 250.0,
+      "peak_rss_mb": 27.5,
+      "notes": "PROJECTED estimate; not measured on a multi-node Spark cluster."
+    },
+    "1tb": {
+      "tier": "1tb",
+      "target_bytes": 1099511627776,
+      "mode": "projected",
+      "recorded_at_utc": "2026-12-26T08:50:42+00:00",
+      "host_os": "Linux-6.8.0-1073-azure-x86_64-with-glibc2.39",
+      "python_version": "3.12.3",
+      "sample_bytes_processed": 0,
+      "elapsed_seconds": 4194.3,
+      "throughput_mb_per_sec": 250.0,
+      "peak_rss_mb": 27.25,
+      "notes": "PROJECTED estimate; not measured on a multi-node Spark cluster."
+    }
+  }
+}
