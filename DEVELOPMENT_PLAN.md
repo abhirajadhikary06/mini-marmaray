@@ -387,3 +387,9 @@
     Problem: Database, keysapce, table, partition and DataFrame column names passed into bulk loaders weren’t strictly checked against injection or invalid characters
     
     Fix: Validate identifiers and reject duplicate partition columns before writing with unit tests covering invalid names
+
+- Issuehttps://github.com/abhirajadhikary06/mini-marmaray/issues/93
+    
+    Problem: There was no end-to-end check for read, transform, quarantine, write and checkpoint recovery after failed write and putting external/runtime tests in unit runs would slow or break them
+    
+    Fix: Add a gated integration test under `tests/integration/test_distributed_pipeline.py` and write it into CI separately from unit test
